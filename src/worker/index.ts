@@ -53,6 +53,8 @@ app.get('/robots.txt', (c) => c.text('User-agent: *\nDisallow: /\n'));
 
 // ---------- the lock ----------
 
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
 const DENIED_HTML = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1222;color:#EEF3FC;font:15px/1.5 system-ui,sans-serif}main{max-width:28rem;padding:2rem}h1{font-size:1.125rem;margin:0 0 .5rem}p{margin:0;color:#B6C2D6}</style></head><body><main><h1>${title}</h1><p>${body}</p></main></body></html>`;
 
@@ -69,7 +71,7 @@ app.use('*', async (c, next) => {
       auth.status === 503
         ? ['Not set up yet', 'Cloudflare Access is not configured for Renar Control, so it stays locked.']
         : auth.status === 403
-          ? ['No access', 'This account is not allowed into Renar Control.']
+          ? ['No access', `This account${auth.email ? ` (${escapeHtml(auth.email)})` : ''} is not allowed into Renar Control. Check that OWNER_EMAIL in Cloudflare is exactly this address.`]
           : ['Sign in required', 'Open control.renarstudio.com again to sign in with Cloudflare Access.'];
     if (isApi) return c.json({ error: auth.reason }, auth.status);
     return c.html(DENIED_HTML(copy[0], copy[1]), auth.status);

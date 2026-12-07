@@ -15,7 +15,7 @@ function jwksFor(teamDomain: string) {
   return set;
 }
 
-export type AuthResult = { ok: true; email: string; dev: boolean } | { ok: false; status: 401 | 403 | 503; reason: string };
+export type AuthResult = { ok: true; email: string; dev: boolean } | { ok: false; status: 401 | 403 | 503; reason: string; email?: string };
 
 function isLocal(url: URL) {
   return url.hostname === 'localhost' || url.hostname === '127.0.0.1';
@@ -37,7 +37,7 @@ export async function checkAccess(req: Request, env: Env): Promise<AuthResult> {
 
   const team = secret(env, 'ACCESS_TEAM_DOMAIN')?.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const aud = secret(env, 'ACCESS_AUD');
-  const owner = secret(env, 'OWNER_EMAIL')?.toLowerCase();
+  const owner = secret(env, 'OWNER_EMAIL')?.trim().toLowerCase();
   if (!team || !aud || !owner) return { ok: false, status: 503, reason: 'access_not_configured' };
 
   const token = tokenFrom(req);
@@ -53,7 +53,7 @@ export async function checkAccess(req: Request, env: Env): Promise<AuthResult> {
   const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
   if (email !== owner) {
     log('warn', 'access_wrong_user', { email });
-    return { ok: false, status: 403, reason: 'not_owner' };
+    return { ok: false, status: 403, reason: 'not_owner', email };
   }
   return { ok: true, email, dev: false };
 }
