@@ -48,15 +48,16 @@ The database is already created and filled with the empty tables. You don't need
 
 **Check:** open control.renarstudio.com in a private window. Cloudflare asks for your email and sends you a code.
 
-## Step 3. Tell the app who you are (3 Secrets)
+## Step 3. Tell the app who you are (2 Secrets)
 
 Go to **Workers & Pages → renar-control → Settings → Variables and Secrets** (the top section). For each line below, click **Add**, set **Type = Secret**, type the name exactly, paste the value, then click **Deploy**.
 
 | Name | Value |
 |---|---|
-| `ACCESS_TEAM_DOMAIN` | the domain from step 2.9, e.g. `something.cloudflareaccess.com` |
 | `ACCESS_AUD` | the AUD tag from step 2.8 |
 | `OWNER_EMAIL` | your email, the same one as in step 2.6 |
+
+`ACCESS_TEAM_DOMAIN` (`renar-control.cloudflareaccess.com`) is already set in the code (`wrangler.jsonc`), because it is not secret. If you ever rename the team in Zero Trust, tell Claude so it can update it.
 
 **Check:** control.renarstudio.com opens the **Bugün** (Today) page. Your email is shown at the bottom left.
 

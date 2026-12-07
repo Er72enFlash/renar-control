@@ -33,7 +33,9 @@
     "MAKE_ZONE": "eu1.make.com",
     "MAKE_ORG_ID": "8563046",
     "MAKE_TEAM_ID": "2269625",
-    "APP_TZ": "Europe/Istanbul"
+    "APP_TZ": "Europe/Istanbul",
+    // Not secret: the Access login domain. ACCESS_AUD and OWNER_EMAIL stay as dashboard Secrets.
+    "ACCESS_TEAM_DOMAIN": "renar-control.cloudflareaccess.com"
   },
   "observability": {
     "enabled": true,
