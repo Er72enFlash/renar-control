@@ -1,5 +1,9 @@
 # Notes for agents working in this repo
 
+## Goal
+
+Renar Control is Eren's one workspace for running Renar Studio, built to save him as much time as possible. He should be able to act from here, not only look: leads, clients, automations, website, Instagram and content, all in one place. Every feature should remove a step or a tab switch. Prefer one-click actions, keyboard shortcuts and alerts over pages that only show numbers.
+
 ## Talking to Eren
 
 Eren is the only user and is **not a developer**.
