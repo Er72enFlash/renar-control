@@ -42,3 +42,9 @@ src/app/             React app: pages, components, i18n (TR default, EN), styles
 public/              self-hosted fonts and brand marks (from renar-studio), theme.js
 test/                vitest unit tests
 ```
+
+## Make wiring
+
+- **Renar Demo** (8855821): each form route ends with `datastore:GetRecord` (key `renar_control` in data store 283552) → `json:CreateJSON` (data structure "Renar Control · lead", 748636) → `http:MakeRequest` POST `/hooks/lead`, header `X-Renar-Signature: sha256(json; "hex"; key)`, with an Ignore error handler. It runs after the webhook response, so the forms are not slowed down.
+- **Renar Control · Günlük özet** (9040333): daily at 08:30 Europe/Istanbul. It GETs `/hooks/digest?lang=tr` with `X-Renar-Key` and sends `data.subject` / `data.html` with Gmail to renar1studio@gmail.com.
+- Both skip quietly until the `renar_control` record exists. Its value must equal the `WEBHOOK_SECRET` Worker secret.

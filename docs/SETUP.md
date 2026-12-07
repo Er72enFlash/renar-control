@@ -122,10 +122,32 @@ New leads and bookings come in through `control.renarstudio.com/hooks/…`. That
 
 ## Step 8. Live leads from Make and the 08:30 email
 
-This step changes Make. Claude explains the exact change and asks you first. Nothing in Make changes until you say yes.
+You approved these Make changes on 7 Dec 2026. Claude has already made them:
 
-- **Renar Demo:** after each form is answered, one extra module sends the same lead to Renar Control. It is signed with the first password, which you store in Make's data store (Claude gives the clicks).
-- **A new small scenario:** every day at 08:30 it fetches your summary from Renar Control and emails it to you with Gmail.
+- **Renar Demo:** at the end of each form route (real-estate demo, dental demo, contact form) there are 3 new modules. They read your key, build the lead, and send it, signed, to `control.renarstudio.com/hooks/lead`. They run **after** the website already got its answer, so the forms stay just as fast. If Renar Control is down, the error is ignored and the form still works.
+- **New scenario "Renar Control · Günlük özet":** every day at 08:30 (İstanbul) it fetches your summary and emails it to **renar1studio@gmail.com** with your Gmail connection.
+
+Both do nothing until you add the key below.
+
+**8a. Put the first password into Make (one time)**
+
+1. Open make.com. In the left menu, click **Data stores**.
+2. Click **Renar · site guard**.
+3. Click **+ Add** (top right).
+4. **Key:** `renar_control` (exactly this).
+5. **Değer:** paste the first password (the same as `WEBHOOK_SECRET` in Cloudflare). Leave **Sayı** empty.
+6. Click **Save**.
+
+**Check:** fill in the contact form on renarstudio.com with your own email. Within a minute the lead shows in Renar Control → **Adaylar**, and Telegram pings you.
+
+**8b. Test the daily email now (optional)**
+
+1. In Make, open the scenario **Renar Control · Günlük özet**.
+2. Click **Run once**.
+
+**Check:** an email "Bugün: …" arrives at renar1studio@gmail.com.
+
+To send it to a different address: open the scenario, click the Gmail module, change **To**, click **OK**, then **Save**.
 
 ## Importing what is already in your Sheets
 
