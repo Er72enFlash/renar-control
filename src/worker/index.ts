@@ -1,0 +1,132 @@
+// Renar Control Worker: API + app shell + 5-minute cron.
+import { Hono } from 'hono';
+import { ZodError } from 'zod';
+import { checkAccess } from './auth';
+import { HttpError } from './http';
+import { log } from './lib';
+import { syncMake } from './make';
+import automations from './routes/automations';
+import records from './routes/records';
+import settings from './routes/settings';
+import type { MeResponse } from '../shared/types';
+
+type Vars = { email: string; dev: boolean };
+const app = new Hono<{ Bindings: Env; Variables: Vars }>();
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  'upgrade-insecure-requests',
+].join('; ');
+
+function secure(headers: Headers) {
+  headers.set('Content-Security-Policy', CSP);
+  headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+}
+
+app.use('*', async (c, next) => {
+  await next();
+  // Asset responses can be immutable; copy before editing headers.
+  c.res = new Response(c.res.body, c.res);
+  secure(c.res.headers);
+});
+
+app.get('/robots.txt', (c) => c.text('User-agent: *\nDisallow: /\n'));
+
+// ---------- the lock ----------
+
+const DENIED_HTML = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1222;color:#EEF3FC;font:15px/1.5 system-ui,sans-serif}main{max-width:28rem;padding:2rem}h1{font-size:1.125rem;margin:0 0 .5rem}p{margin:0;color:#B6C2D6}</style></head><body><main><h1>${title}</h1><p>${body}</p></main></body></html>`;
+
+app.use('*', async (c, next) => {
+  const auth = await checkAccess(c.req.raw, c.env);
+  if (!auth.ok) {
+    const isApi = c.req.path.startsWith('/api/');
+    const copy =
+      auth.status === 503
+        ? ['Not set up yet', 'Cloudflare Access is not configured for Renar Control, so it stays locked.']
+        : auth.status === 403
+          ? ['No access', 'This account is not allowed into Renar Control.']
+          : ['Sign in required', 'Open control.renarstudio.com again to sign in with Cloudflare Access.'];
+    if (isApi) return c.json({ error: auth.reason }, auth.status);
+    return c.html(DENIED_HTML(copy[0], copy[1]), auth.status);
+  }
+  c.set('email', auth.email);
+  c.set('dev', auth.dev);
+  await next();
+});
+
+// ---------- API ----------
+
+const api = new Hono<{ Bindings: Env; Variables: Vars }>();
+
+// CSRF: writes must come from this app (custom header forces a same-origin request).
+api.use('*', async (c, next) => {
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    const origin = c.req.header('Origin');
+    if (c.req.header('X-Renar') !== '1' || (origin && new URL(origin).host !== new URL(c.req.url).host)) {
+      return c.json({ error: 'bad_origin' }, 403);
+    }
+  }
+  await next();
+  c.header('Cache-Control', 'no-store');
+});
+
+api.get('/me', (c) => c.json<MeResponse>({ email: c.get('email'), dev: c.get('dev') }));
+
+api.get('/search', async (c) => {
+  const q = (c.req.query('q') ?? '').trim().slice(0, 80);
+  if (!q) return c.json([]);
+  const like = `%${q.replace(/[%_]/g, '')}%`;
+  const scen = await c.env.DB.prepare("SELECT 'scenario' AS type, CAST(id AS TEXT) AS id, name AS title FROM scenarios WHERE deleted = 0 AND name LIKE ? LIMIT 8").bind(like).all();
+  return c.json(scen.results);
+});
+
+api.route('/automations', automations);
+api.route('/settings', settings);
+api.route('/', records);
+
+api.notFound((c) => c.json({ error: 'not_found' }, 404));
+
+app.route('/api', api);
+
+app.onError((err, c) => {
+  if (err instanceof ZodError) return c.json({ error: 'invalid_input', issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) }, 400);
+  if (err instanceof HttpError) return c.json({ error: err.message }, err.status as 400);
+  log('error', 'unhandled', { path: c.req.path, error: err.message, stack: err.stack });
+  return c.json({ error: 'server_error' }, 500);
+});
+
+// ---------- app shell + static files ----------
+
+app.all('*', async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const out = new Response(res.body, res);
+  const path = c.req.path;
+  if (path.startsWith('/assets/') || path.startsWith('/fonts/')) out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  else out.headers.set('Cache-Control', 'no-cache');
+  return out;
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(controller, env, ctx) {
+    log('info', 'cron', { cron: controller.cron });
+    ctx.waitUntil(syncMake(env, env.DB));
+  },
+} satisfies ExportedHandler<Env>;

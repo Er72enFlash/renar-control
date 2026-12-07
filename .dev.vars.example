@@ -1,0 +1,15 @@
+# Local development only. Copy to .dev.vars (never committed).
+# In production these are Secrets in the Cloudflare dashboard.
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
+OWNER_EMAIL=
+MAKE_API_TOKEN=
+TELEGRAM_BOT_TOKEN=
+WEBHOOK_SECRET=
+CALCOM_WEBHOOK_SECRET=
+CF_API_TOKEN=
+GITHUB_TOKEN=
+# Skips the Access check, and only on localhost.
+DEV_AUTH_BYPASS=1
+# Local only: replay recorded Make responses (http://127.0.0.1:9911).
+MAKE_API_BASE=

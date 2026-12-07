@@ -1,0 +1,52 @@
+import { StrictMode, lazy, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Route, Switch } from 'wouter';
+import './styles/app.css';
+import { queryClient } from './lib/api';
+import { I18nProvider } from './i18n';
+import { PrefsProvider } from './lib/prefs';
+import { ToastProvider } from './components/ui';
+import { Shell } from './components/Shell';
+import Today from './pages/Today';
+const Automations = lazy(() => import('./pages/Automations'));
+import Placeholder from './pages/Placeholder';
+
+const ScenarioDetail = lazy(() => import('./pages/ScenarioDetail'));
+const Settings = lazy(() => import('./pages/Settings'));
+
+function App() {
+  return (
+    <Shell>
+      <Suspense fallback={null}>
+        <Switch>
+          <Route path="/" component={Today} />
+          <Route path="/automations" component={Automations} />
+          <Route path="/automations/:id">{(p) => <ScenarioDetail id={p.id} />}</Route>
+          <Route path="/settings" component={Settings} />
+          <Route path="/leads">{() => <Placeholder title="nav.leads" empty="p.leads.title" body="p.leads.body" />}</Route>
+          <Route path="/clients">{() => <Placeholder title="nav.clients" empty="p.clients.title" body="p.clients.body" settings={false} />}</Route>
+          <Route path="/website">{() => <Placeholder title="nav.website" empty="p.website.title" body="p.website.body" />}</Route>
+          <Route path="/content">{() => <Placeholder title="nav.content" empty="p.content.title" body="p.content.body" settings={false} />}</Route>
+          <Route path="/inbox">{() => <Placeholder title="nav.inbox" empty="p.inbox.title" body="p.inbox.body" settings={false} />}</Route>
+          <Route path="/reports">{() => <Placeholder title="nav.reports" empty="p.reports.title" body="p.reports.body" settings={false} />}</Route>
+          <Route>{() => <Placeholder title="nav.today" empty="k.empty" body="k.empty" settings={false} />}</Route>
+        </Switch>
+      </Suspense>
+    </Shell>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <PrefsProvider>
+        <I18nProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </I18nProvider>
+      </PrefsProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);
