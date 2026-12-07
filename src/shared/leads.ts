@@ -94,7 +94,7 @@ const looksLikeUrl = (s: string | null) => !!s && /^(https?:\/\/|www\.)|\.[a-z]{
 export type ImportKind = 'enquiries' | 'demo_leads';
 
 /** Normalise a header: lower case, no accents/punctuation. */
-const hk = (h: string) => h.toLowerCase().normalize('NFKD').replace(/[^\w]+/g, ' ').trim();
+const hk = (h: string) => h.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function detectKind(headers: string[]): ImportKind | null {
   const h = new Set(headers.map(hk));

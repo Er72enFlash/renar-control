@@ -5,6 +5,14 @@ import type { ActivityRow, NoteRow, TaskRow } from '../../shared/types';
 import { logActivity, newId, now } from '../lib';
 import { readJson } from '../http';
 
+function safeParse(s: string) {
+  try {
+    return JSON.parse(s) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 const entityType = z.enum(['lead', 'client', 'project', 'scenario', 'post', 'site']);
 const app = new Hono<{ Bindings: Env }>();
 
@@ -80,7 +88,7 @@ app.patch('/tasks/:id', async (c) => {
     .bind(p.title ?? task.title, p.due_at !== undefined ? p.due_at : task.due_at, p.done === undefined ? task.done_at : p.done ? now() : null, id)
     .run();
   if (p.done && !task.done_at) {
-    await logActivity(db, { actor: 'eren', kind: 'task.done', entity_type: task.entity_type, entity_id: task.entity_id, summary: `Done: ${task.title}` });
+    await logActivity(db, { actor: 'eren', kind: 'task.done', entity_type: task.entity_type, entity_id: task.entity_id, summary: `Done: ${task.title}`, data: { title: task.title } });
   }
   return c.json({ ok: true });
 });
@@ -99,9 +107,9 @@ app.get('/activity', async (c) => {
   const id = c.req.query('entity_id');
   const db = c.env.DB;
   const rows = type && id
-    ? await db.prepare('SELECT id, at, actor, kind, entity_type, entity_id, summary FROM activity WHERE entity_type = ? AND entity_id = ? AND at < ? ORDER BY at DESC LIMIT ?').bind(type, id, before, limit).all<ActivityRow>()
-    : await db.prepare('SELECT id, at, actor, kind, entity_type, entity_id, summary FROM activity WHERE at < ? ORDER BY at DESC LIMIT ?').bind(before, limit).all<ActivityRow>();
-  return c.json(rows.results);
+    ? await db.prepare('SELECT id, at, actor, kind, entity_type, entity_id, summary, data FROM activity WHERE entity_type = ? AND entity_id = ? AND at < ? ORDER BY at DESC LIMIT ?').bind(type, id, before, limit).all<ActivityRow & { data: string | null }>()
+    : await db.prepare('SELECT id, at, actor, kind, entity_type, entity_id, summary, data FROM activity WHERE at < ? ORDER BY at DESC LIMIT ?').bind(before, limit).all<ActivityRow & { data: string | null }>();
+  return c.json(rows.results.map((r) => ({ ...r, data: r.data ? safeParse(r.data) : null })));
 });
 
 export default app;

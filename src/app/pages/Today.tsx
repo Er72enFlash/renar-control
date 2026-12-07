@@ -1,44 +1,56 @@
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import type { ActivityRow, AutomationsResponse, TaskRow } from '../../shared/types';
+import type { ActivityRow, AutomationsResponse, TaskRow, TodayResponse } from '../../shared/types';
 import { Page } from '../components/Shell';
 import { Panel, Status } from '../components/ui';
 import { api } from '../lib/api';
-import { ago, num, pct, shortDate, when } from '../lib/format';
+import { age, ago, dateTime, num, pct, shortDate, time, when } from '../lib/format';
 import { useI18n } from '../i18n';
+import { activityText } from '../lib/activity';
 
 const DAY = 86_400_000;
+const TR = 3 * 3_600_000;
+const endOfDay = (t: number) => Math.floor((t + TR) / DAY) * DAY + DAY - TR;
 
 export default function Today() {
   const { t, locale } = useI18n();
   const auto = useQuery({ queryKey: ['automations'], queryFn: () => api.get<AutomationsResponse>('/automations') });
+  const today = useQuery({ queryKey: ['today'], queryFn: () => api.get<TodayResponse>('/today') });
   const tasks = useQuery({ queryKey: ['tasks', 'open'], queryFn: () => api.get<TaskRow[]>('/tasks') });
   const activity = useQuery({ queryKey: ['activity', 'feed'], queryFn: () => api.get<ActivityRow[]>('/activity?limit=25') });
   const labels = { today: t('c.today'), yesterday: t('c.yesterday') };
   const now = Date.now();
+  const eod = endOfDay(now);
 
+  const d = today.data;
   const failed = (auto.data?.errors ?? []).filter((r) => r.started_at > now - DAY);
-  const due = (tasks.data ?? []).filter((x) => x.due_at != null && x.due_at < now + DAY);
+  const due = (tasks.data ?? []).filter((x) => x.due_at != null && x.due_at <= eod);
+  const callsToday = (d?.calls ?? []).filter((c) => c.call_at! <= eod);
+  const later = (d?.calls ?? []).filter((c) => c.call_at! > eod);
   const b = auto.data?.budget;
   const ratio = b?.limit && b.used != null ? b.used / b.limit : null;
-  const loading = auto.isLoading || tasks.isLoading;
+  const loading = auto.isLoading || tasks.isLoading || today.isLoading;
+  const needsN = failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length : 0);
+  const reply = d?.first_reply_hours;
 
   return (
     <Page title={t('t.title')}>
       <Panel flush>
         <dl className="stats" style={{ ['--cols' as string]: 5 }} aria-label={t('t.health')}>
-          <div className="stat"><dt>{t('t.leads_week')}</dt><dd><Status tone="idle">{t('t.not_connected')}</Status></dd></div>
-          <div className="stat"><dt>{t('t.first_reply')}</dt><dd><Status tone="idle">{t('t.not_connected')}</Status></dd></div>
+          <div className="stat">
+            <dt>{t('t.leads_week')}</dt>
+            <dd className="num">{d ? num(locale, d.leads_7d) : '—'}</dd>
+            {d && <div className="note">{t('t.leads_note', { demo: d.demo_7d, prev: d.leads_prev_7d })}</div>}
+          </div>
+          <div className="stat">
+            <dt>{t('t.first_reply')}</dt>
+            <dd className="num">{reply == null ? <span className="faint">—</span> : reply < 1 ? t('t.minutes', { n: Math.max(1, Math.round(reply * 60)) }) : t('t.hours', { n: num(locale, reply, 1) })}</dd>
+            {d && <div className="note">{d.replied_n ? t('t.reply_note', { n: d.replied_n }) : t('t.reply_none')}</div>}
+          </div>
           <div className="stat">
             <dt>{t('t.make_ops')}</dt>
             <dd className="num">
-              {ratio == null ? (
-                <Status tone="idle">{t('t.not_connected')}</Status>
-              ) : (
-                <>
-                  {num(locale, b!.used)}<small>/ {num(locale, b!.limit)}</small>
-                </>
-              )}
+              {ratio == null ? <Status tone="idle">{t('t.not_connected')}</Status> : <>{num(locale, b!.used)}<small>/ {num(locale, b!.limit)}</small></>}
             </dd>
             {ratio != null && (
               <div className="note">
@@ -52,33 +64,79 @@ export default function Today() {
       </Panel>
 
       <div className="grid-main-side">
-        <Panel title={t('t.needs_you')} flush>
-          {loading ? (
-            <p className="empty-inline">{t('c.loading')}</p>
-          ) : failed.length + due.length === 0 ? (
-            <p className="empty-inline">{t('t.all_clear')}</p>
-          ) : (
-            <div className="list">
-              {failed.map((r) => (
-                <Link key={r.id} href={`/automations/${r.scenario_id}`} className="list-item">
-                  <Status tone="bad">{t('t.failed_run')}</Status>
-                  <span className="grow">
-                    <span className="title">{r.scenario_name}</span>{' '}
-                    <span className="sub">{r.error_name}</span>
-                  </span>
-                  <span className="meta">{ago(locale, r.started_at)}</span>
-                </Link>
-              ))}
-              {due.map((x) => (
-                <div key={x.id} className="list-item">
-                  <Status tone={x.due_at! < now ? 'bad' : 'warn'}>{x.due_at! < now ? t('nt.overdue') : t('t.task_due')}</Status>
-                  <span className="grow title">{x.title}</span>
-                  <span className="meta">{shortDate(locale, x.due_at!)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
+        <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
+          <Panel title={t('t.needs_you')} sub={needsN ? String(needsN) : undefined} flush>
+            {loading ? (
+              <p className="empty-inline">{t('c.loading')}</p>
+            ) : needsN === 0 ? (
+              <p className="empty-inline">{t('t.all_clear')}</p>
+            ) : (
+              <div className="list">
+                {callsToday.map((c) => (
+                  <Link key={`c${c.id}`} href={`/leads/${c.id}`} className="list-item">
+                    <Status tone="ok">{t('t.call_today')}</Status>
+                    <span className="grow title">{c.name}</span>
+                    <span className="meta">{time(locale, c.call_at!)}</span>
+                  </Link>
+                ))}
+                {d?.waiting.map((l) => (
+                  <Link key={`w${l.id}`} href={`/leads/${l.id}`} className="list-item">
+                    <Status tone={now - l.created_at > DAY ? 'bad' : 'warn'}>{t('t.waiting')}</Status>
+                    <span className="grow">
+                      <span className="title">{l.name}</span>{' '}
+                      <span className="sub">{l.source === 'demo' ? t(l.demo === 'dental' ? 'ld.demo.dental' : 'ld.demo.realestate') : l.sector ?? ''}</span>
+                    </span>
+                    <span className="meta">{age(locale, l.created_at, now)}</span>
+                  </Link>
+                ))}
+                {d?.followups.map((l) => (
+                  <Link key={`f${l.id}`} href={`/leads/${l.id}`} className="list-item">
+                    <Status tone={l.next_step_at! < now ? 'bad' : 'warn'}>{l.next_step_at! < now ? t('ld.overdue') : t('t.followup')}</Status>
+                    <span className="grow">
+                      <span className="title">{l.name}</span> <span className="sub">{l.next_step}</span>
+                    </span>
+                    <span className="meta">{shortDate(locale, l.next_step_at!)}</span>
+                  </Link>
+                ))}
+                {failed.map((r) => (
+                  <Link key={r.id} href={`/automations/${r.scenario_id}`} className="list-item">
+                    <Status tone="bad">{t('t.failed_run')}</Status>
+                    <span className="grow">
+                      <span className="title">{r.scenario_name}</span> <span className="sub">{r.error_name}</span>
+                    </span>
+                    <span className="meta">{ago(locale, r.started_at)}</span>
+                  </Link>
+                ))}
+                {due.map((x) => {
+                  const href = x.entity_type === 'lead' ? `/leads/${x.entity_id}` : x.entity_type === 'scenario' ? `/automations/${x.entity_id}` : null;
+                  const inner = (
+                    <>
+                      <Status tone={x.due_at! < now ? 'bad' : 'warn'}>{x.due_at! < now ? t('nt.overdue') : t('t.task_due')}</Status>
+                      <span className="grow title">{x.title}</span>
+                      <span className="meta">{shortDate(locale, x.due_at!)}</span>
+                    </>
+                  );
+                  return href ? <Link key={x.id} href={href} className="list-item">{inner}</Link> : <div key={x.id} className="list-item">{inner}</div>;
+                })}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title={t('t.calls')} flush>
+            {later.length ? (
+              <div className="list">
+                {later.map((c) => (
+                  <Link key={c.id} href={`/leads/${c.id}`} className="list-item">
+                    <span className="grow title">{c.name}</span>
+                    <span className="meta">{dateTime(locale, c.call_at!)}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="empty-inline">{t('t.no_calls')}</p>
+            )}
+          </Panel>
+        </div>
 
         <Panel title={t('t.activity')} flush>
           {activity.data?.length ? (
@@ -86,7 +144,7 @@ export default function Today() {
               {activity.data.map((a) => (
                 <div key={a.id} className="feed-item">
                   <time>{when(locale, a.at, labels)}</time>
-                  <span>{a.summary}</span>
+                  {a.entity_type === 'lead' && a.entity_id ? <Link href={`/leads/${a.entity_id}`} style={{ color: 'var(--text)' }}>{activityText(a, t, locale)}</Link> : <span>{activityText(a, t, locale)}</span>}
                 </div>
               ))}
             </div>

@@ -184,3 +184,19 @@ export function Confirm({
     </dialog>
   );
 }
+
+/** A native modal dialog shell; content supplies .dlg-body / .dlg-foot. */
+export function Modal({ open, onClose, labelId, wide, children }: { open: boolean; onClose: () => void; labelId: string; wide?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} onClose={onClose} onCancel={onClose} aria-labelledby={labelId}>
+      <div className={`dlg${wide ? ' wide' : ''}`}>{open && children}</div>
+    </dialog>
+  );
+}

@@ -216,7 +216,7 @@ html { scrollbar-color: var(--line-strong) transparent; scrollbar-width: thin; }
 .page-title { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.2; letter-spacing: -0.015em; min-width: 0; }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .content { padding: 20px 24px 48px; display: grid; gap: 20px; align-content: start; }
-.mobile-only { display: none !important; }
+.mobile-only, .mobile-block { display: none !important; }
 
 /* ---------- buttons & inputs ---------- */
 .btn {
@@ -463,6 +463,51 @@ a.list-item:hover { background: var(--hover); text-decoration: none; }
 .check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent-ink); }
 .check-row.done .title { color: var(--text-3); text-decoration: line-through; }
 
+
+/* ---------- work-area controls ---------- */
+.segw { display: inline-flex; padding: 2px; border-radius: var(--r); background: var(--hover); border: 1px solid var(--line); }
+.segw button { height: 26px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.segw button:hover { color: var(--text); }
+.segw button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(11, 18, 34, .14); }
+.segw svg { width: 14px; height: 14px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters .input { width: 260px; }
+.filters .select { width: auto; min-width: 150px; }
+.filters .end { margin-left: auto; color: var(--text-3); font-size: var(--fs-sm); }
+.dlg.wide { width: min(560px, calc(100vw - 32px)); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid .full { grid-column: 1 / -1; }
+
+/* ---------- lead board (cards are allowed here) ---------- */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(196px, 1fr); gap: 12px; overflow-x: auto; align-items: start; padding-bottom: 4px; }
+.lane { display: flex; flex-direction: column; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); transition: border-color .12s var(--ease), background-color .12s var(--ease); }
+.lane[data-over="true"] { border-color: var(--accent-ink); background: var(--selected); }
+.lane-head { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); font-weight: 600; }
+.lane-head .n { margin-left: auto; color: var(--text-3); font-weight: 500; }
+.lane-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; align-content: start; min-height: 72px; }
+.lane-empty { padding: 14px 8px; border: 1px dashed var(--line-strong); border-radius: var(--r); color: var(--text-3); font-size: var(--fs-sm); text-align: center; }
+.lcard { display: grid; gap: 3px; padding: 9px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); color: var(--text); text-decoration: none; cursor: pointer; transition: border-color .12s var(--ease), opacity .12s var(--ease); }
+.lcard:hover { border-color: var(--line-strong); text-decoration: none; }
+.lcard[data-dragging="true"] { opacity: .45; }
+.lcard .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcard .sub { color: var(--text-2); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcard .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; color: var(--text-3); font-size: var(--fs-xs); }
+.lcard .foot .status { font-size: var(--fs-xs); }
+.lcard .foot > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcard .foot > :last-child { flex-shrink: 0; max-width: 75%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ---------- stage control on the lead page ---------- */
+.stepper { display: flex; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.stepper button { flex: 1 1 0; min-width: 0; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: none; color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
+.stepper button:last-child { border-right: 0; }
+.stepper button:hover { background: var(--hover); color: var(--text); }
+.stepper button[aria-pressed="true"] { background: var(--selected); color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent-ink); }
+.stepper button[aria-pressed="true"] .glyph { color: var(--accent-ink); }
+.stepper button.won[aria-pressed="true"] { background: var(--ok-bg); color: var(--ok); box-shadow: inset 0 -2px 0 var(--ok-mark); }
+.stepper button.lost[aria-pressed="true"] { background: var(--bad-bg); color: var(--bad); box-shadow: inset 0 -2px 0 var(--bad-mark); }
+.kv dd.pre { white-space: pre-wrap; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1500px) { .dt .hide-md { display: none; } }
 @media (max-width: 1100px) {
@@ -482,6 +527,7 @@ a.list-item:hover { background: var(--hover); text-decoration: none; }
   .rail-scrim { position: fixed; inset: 0; z-index: 80; background: var(--scrim); animation: fade .15s linear; }
   .nav-item { height: 40px; }
   .mobile-only { display: inline-flex !important; }
+  .mobile-block { display: block !important; }
   .desktop-only { display: none !important; }
   .topbar { padding: 0 12px; min-height: 52px; }
   .page-title { font-size: 1.125rem; }
@@ -519,6 +565,13 @@ a.list-item:hover { background: var(--hover); text-decoration: none; }
   .dt-cards td.hide-sm { display: none; }
   .dt-cards td.r { text-align: left; }
   .dt-cards td.wrap { min-width: 0; flex-basis: 100%; padding: 0; }
+  .filters .input { width: 100%; }
+  .filters .select { flex: 1; min-width: 0; }
+  .board { grid-auto-columns: 84vw; scroll-snap-type: x mandatory; margin: 0 -12px; padding: 0 12px 4px; scroll-padding: 0 12px; }
+  .lane { scroll-snap-align: start; }
+  .stepper { flex-wrap: wrap; }
+  .stepper button { flex: 1 0 33.33%; border-bottom: 1px solid var(--line); height: 44px; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 761px) { .tabbar, .rail-scrim { display: none; } }
 

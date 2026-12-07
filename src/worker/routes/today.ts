@@ -1,0 +1,54 @@
+// The Today page: lead health and what needs Eren now.
+import { Hono } from 'hono';
+import type { TodayResponse } from '../../shared/types';
+import { now } from '../lib';
+
+const DAY = 86_400_000;
+const TR_OFFSET = 3 * 3_600_000; // İstanbul is UTC+3 all year
+
+/** End of the current İstanbul day, in ms. */
+export function endOfIstanbulDay(t: number) {
+  return Math.floor((t + TR_OFFSET) / DAY) * DAY + DAY - TR_OFFSET;
+}
+
+const app = new Hono<{ Bindings: Env }>();
+
+export async function todayData(db: D1Database, t = now()): Promise<TodayResponse> {
+  const eod = endOfIstanbulDay(t);
+  const [counts, replies, waiting, calls, followups] = await db.batch([
+    db.prepare(
+      `SELECT COALESCE(SUM(created_at >= ?1), 0) AS n7, COALESCE(SUM(created_at >= ?1 AND source = 'demo'), 0) AS d7, COALESCE(SUM(created_at < ?1), 0) AS p7
+       FROM leads WHERE created_at >= ?2`,
+    ).bind(t - 7 * DAY, t - 14 * DAY),
+    db.prepare(`SELECT first_reply_at - created_at AS ms FROM leads WHERE source != 'demo' AND first_reply_at IS NOT NULL AND created_at >= ? ORDER BY ms`).bind(t - 30 * DAY),
+    // Enquiries still waiting for a first reply; demo signups only while fresh (3 days).
+    db.prepare(
+      `SELECT id, name, source, sector, demo, created_at FROM leads
+       WHERE stage = 'new' AND first_reply_at IS NULL AND (source != 'demo' OR created_at >= ?)
+       ORDER BY created_at LIMIT 30`,
+    ).bind(t - 3 * DAY),
+    db.prepare(`SELECT id, name, call_at FROM leads WHERE call_at BETWEEN ? AND ? AND stage != 'lost' ORDER BY call_at LIMIT 20`).bind(t - 2 * 3_600_000, t + 7 * DAY),
+    db.prepare(
+      `SELECT id, name, next_step, next_step_at, stage FROM leads
+       WHERE next_step_at IS NOT NULL AND next_step_at <= ? AND stage IN ('new', 'contacted', 'call', 'proposal')
+       ORDER BY next_step_at LIMIT 30`,
+    ).bind(eod),
+  ]);
+  const cnt = counts.results[0] as { n7: number; d7: number; p7: number };
+  const ms = (replies.results as Array<{ ms: number }>).map((r) => r.ms);
+  const median = ms.length ? (ms.length % 2 ? ms[(ms.length - 1) / 2] : (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2) : null;
+  return {
+    leads_7d: cnt.n7,
+    demo_7d: cnt.d7,
+    leads_prev_7d: cnt.p7,
+    first_reply_hours: median == null ? null : median / 3_600_000,
+    replied_n: ms.length,
+    waiting: waiting.results as TodayResponse['waiting'],
+    calls: calls.results as TodayResponse['calls'],
+    followups: followups.results as TodayResponse['followups'],
+  };
+}
+
+app.get('/', async (c) => c.json<TodayResponse>(await todayData(c.env.DB)));
+
+export default app;

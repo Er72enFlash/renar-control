@@ -6,6 +6,9 @@ import { HttpError } from './http';
 import { log } from './lib';
 import { syncMake } from './make';
 import automations from './routes/automations';
+import hooks from './routes/hooks';
+import leads from './routes/leads';
+import today from './routes/today';
 import records from './routes/records';
 import settings from './routes/settings';
 import type { MeResponse } from '../shared/types';
@@ -53,7 +56,12 @@ app.get('/robots.txt', (c) => c.text('User-agent: *\nDisallow: /\n'));
 const DENIED_HTML = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1222;color:#EEF3FC;font:15px/1.5 system-ui,sans-serif}main{max-width:28rem;padding:2rem}h1{font-size:1.125rem;margin:0 0 .5rem}p{margin:0;color:#B6C2D6}</style></head><body><main><h1>${title}</h1><p>${body}</p></main></body></html>`;
 
+// Webhooks (Make, Cal.com) come from outside: Access has a bypass rule for /hooks/*,
+// and each hook checks its own HMAC signature or shared key instead.
+app.route('/hooks', hooks);
+
 app.use('*', async (c, next) => {
+  if (c.req.path.startsWith('/hooks/')) return c.json({ error: 'not_found' }, 404);
   const auth = await checkAccess(c.req.raw, c.env);
   if (!auth.ok) {
     const isApi = c.req.path.startsWith('/api/');
@@ -93,11 +101,16 @@ api.get('/search', async (c) => {
   const q = (c.req.query('q') ?? '').trim().slice(0, 80);
   if (!q) return c.json([]);
   const like = `%${q.replace(/[%_]/g, '')}%`;
-  const scen = await c.env.DB.prepare("SELECT 'scenario' AS type, CAST(id AS TEXT) AS id, name AS title FROM scenarios WHERE deleted = 0 AND name LIKE ? LIMIT 8").bind(like).all();
-  return c.json(scen.results);
+  const [scen, lead] = await c.env.DB.batch([
+    c.env.DB.prepare("SELECT 'scenario' AS type, CAST(id AS TEXT) AS id, name AS title FROM scenarios WHERE deleted = 0 AND name LIKE ? LIMIT 8").bind(like),
+    c.env.DB.prepare("SELECT 'lead' AS type, id, name AS title FROM leads WHERE name LIKE ?1 OR email LIKE ?1 OR company LIKE ?1 ORDER BY created_at DESC LIMIT 8").bind(like),
+  ]);
+  return c.json([...lead.results, ...scen.results]);
 });
 
 api.route('/automations', automations);
+api.route('/leads', leads);
+api.route('/today', today);
 api.route('/settings', settings);
 api.route('/', records);
 

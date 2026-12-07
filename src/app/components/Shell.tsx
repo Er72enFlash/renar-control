@@ -8,7 +8,7 @@ import { isTyping } from './DataTable';
 import { useI18n } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { api } from '../lib/api';
-import type { AutomationsResponse, MeResponse } from '../../shared/types';
+import type { AutomationsResponse, MeResponse, TodayResponse } from '../../shared/types';
 
 interface ShellCtx { openCommand: () => void; openMenu: () => void }
 const Ctx = createContext<ShellCtx>({ openCommand: () => {}, openMenu: () => {} });
@@ -30,7 +30,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const keysRef = useRef<HTMLDialogElement>(null);
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<MeResponse>('/me'), staleTime: Infinity, refetchInterval: false });
   const auto = useQuery({ queryKey: ['automations'], queryFn: () => api.get<AutomationsResponse>('/automations') });
+  const today = useQuery({ queryKey: ['today'], queryFn: () => api.get<TodayResponse>('/today') });
   const fails24 = auto.data?.scenarios.reduce((n, s) => n + s.fails_24h, 0) ?? 0;
+  const waiting = today.data?.waiting.length ?? 0;
 
   // close the phone menu on navigation
   useEffect(() => setMenu(false), [loc]);
@@ -111,6 +113,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     <n.icon aria-hidden />
                     {t(n.label)}
                     {n.path === '/automations' && fails24 > 0 && <span className="count bad">{t('nav.failed', { n: fails24 })}</span>}
+                    {n.path === '/leads' && waiting > 0 && <span className="count num" title={t('nav.waiting', { n: waiting })}>{waiting}<span className="sr-only"> {t('nav.waiting', { n: waiting })}</span></span>}
                     {n.later && <span className="later">{t('nav.later')}</span>}
                   </Link>
                 ))}
@@ -180,6 +183,8 @@ export function Shell({ children }: { children: ReactNode }) {
               <span>{t('sc.rows')}</span><span><kbd>J</kbd><kbd>K</kbd></span>
               <span>{t('sc.open')}</span><span><kbd>↵</kbd></span>
               <span>{t('sc.sync')}</span><span><kbd>R</kbd></span>
+              <span>{t('sc.new')}</span><span><kbd>N</kbd></span>
+              <span>{t('sc.search')}</span><span><kbd>/</kbd></span>
               <span>{t('sc.help')}</span><span><kbd>?</kbd></span>
             </div>
           </div>

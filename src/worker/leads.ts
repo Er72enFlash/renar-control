@@ -21,16 +21,19 @@ function insertStmt(db: D1Database, id: string, l: LeadInput) {
   return db.prepare(`INSERT INTO leads (${COLS.join(', ')}) VALUES (${COLS.map(() => '?').join(', ')})`).bind(...COLS.map((c) => v[c] ?? null));
 }
 
-interface Existing { source: string; email: string | null; name: string; created_at: number }
+interface Existing { source: string; email: string | null; name: string; demo: string | null; created_at: number }
 
 function isDuplicate(l: LeadInput, existing: Existing[]) {
   return existing.some(
     (e) =>
       e.source === l.source &&
       Math.abs(e.created_at - l.created_at) < SAME_WINDOW &&
+      (e.demo ?? null) === (l.demo ?? null) &&
       (l.email ? (e.email ?? '').toLowerCase() === l.email : e.name === l.name),
   );
 }
+
+export const createdData = (l: LeadInput) => ({ name: l.name, source: l.source, demo: l.demo, sector: l.sector, company: l.company, interest: l.interest, wants_call: l.wants_call });
 
 export function describe(l: Pick<LeadInput, 'source' | 'demo' | 'sector' | 'interest' | 'wants_call'>) {
   if (l.source === 'demo') return l.demo === 'dental' ? 'tried the dental demo' : l.demo === 'realestate' ? 'tried the real-estate demo' : 'tried a demo';
@@ -46,7 +49,7 @@ export async function addLead(
   opts: { actor: string; alert: boolean; appUrl?: string },
 ): Promise<{ id: string; duplicate: boolean }> {
   const near = await db
-    .prepare('SELECT id, source, email, name, created_at FROM leads WHERE source = ? AND created_at BETWEEN ? AND ?')
+    .prepare('SELECT id, source, email, name, demo, created_at FROM leads WHERE source = ? AND created_at BETWEEN ? AND ?')
     .bind(l.source, l.created_at - SAME_WINDOW, l.created_at + SAME_WINDOW)
     .all<Existing & { id: string }>();
   const dup = near.results.find((e) => isDuplicate(l, [e]));
@@ -56,7 +59,7 @@ export async function addLead(
   const stmts = [insertStmt(db, id, l)];
   if (l.note) stmts.push(db.prepare('INSERT INTO notes (id, entity_type, entity_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId('n'), 'lead', id, l.note, l.created_at, l.created_at));
   await db.batch(stmts);
-  await logActivity(db, { actor: opts.actor, kind: 'lead.created', entity_type: 'lead', entity_id: id, summary: `New lead: ${l.name}${describe(l) ? ` (${describe(l)})` : ''}`, at: l.created_at });
+  await logActivity(db, { actor: opts.actor, kind: 'lead.created', entity_type: 'lead', entity_id: id, summary: `New lead: ${l.name}${describe(l) ? ` (${describe(l)})` : ''}`, data: createdData(l), at: l.created_at });
 
   if (opts.alert) {
     const head = l.source === 'demo' ? 'New demo signup' : l.source === 'calcom' ? 'New lead from Cal.com' : 'New enquiry';
@@ -72,7 +75,7 @@ export async function importLeads(db: D1Database, items: LeadInput[], dryRun: bo
   const min = Math.min(...items.map((i) => i.created_at)) - SAME_WINDOW;
   const max = Math.max(...items.map((i) => i.created_at)) + SAME_WINDOW;
   const existing = (
-    await db.prepare('SELECT source, email, name, created_at FROM leads WHERE created_at BETWEEN ? AND ?').bind(min, max).all<Existing>()
+    await db.prepare('SELECT source, email, name, demo, created_at FROM leads WHERE created_at BETWEEN ? AND ?').bind(min, max).all<Existing>()
   ).results;
 
   const fresh: LeadInput[] = [];
@@ -81,7 +84,7 @@ export async function importLeads(db: D1Database, items: LeadInput[], dryRun: bo
     if (isDuplicate(l, existing)) duplicates++;
     else {
       fresh.push(l);
-      existing.push({ source: l.source, email: l.email, name: l.name, created_at: l.created_at }); // also de-dupe within the file
+      existing.push({ source: l.source, email: l.email, name: l.name, demo: l.demo, created_at: l.created_at }); // also de-dupe within the file
     }
   }
   if (dryRun || !fresh.length) return { created: fresh.length, duplicates };
@@ -92,8 +95,8 @@ export async function importLeads(db: D1Database, items: LeadInput[], dryRun: bo
     stmts.push(insertStmt(db, id, l));
     stmts.push(
       db
-        .prepare('INSERT INTO activity (at, actor, kind, entity_type, entity_id, summary) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(l.created_at, 'import', 'lead.created', 'lead', id, `New lead: ${l.name}${describe(l) ? ` (${describe(l)})` : ''}`),
+        .prepare('INSERT INTO activity (at, actor, kind, entity_type, entity_id, summary, data) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(l.created_at, 'import', 'lead.created', 'lead', id, `New lead: ${l.name}${describe(l) ? ` (${describe(l)})` : ''}`, JSON.stringify(createdData(l))),
     );
     if (l.note) stmts.push(db.prepare('INSERT INTO notes (id, entity_type, entity_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId('n'), 'lead', id, l.note, l.created_at, l.created_at));
   }

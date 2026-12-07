@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { Workflow, Keyboard, Languages, RefreshCw, SunMoon } from 'lucide-react';
+import { FileUp, Keyboard, Languages, Plus, RefreshCw, SunMoon, UserRound, Workflow } from 'lucide-react';
 import { NAV } from './nav';
 import { useI18n } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { api } from '../lib/api';
-import type { AutomationsResponse } from '../../shared/types';
+import type { AutomationsResponse, LeadRow } from '../../shared/types';
 import { useSyncMake } from '../pages/useSyncMake';
 
 export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onClose: () => void; onShortcuts: () => void }) {
@@ -17,6 +17,7 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
   const [q, setQ] = useState('');
   const sync = useSyncMake();
   const auto = useQuery({ queryKey: ['automations'], queryFn: () => api.get<AutomationsResponse>('/automations'), enabled: open });
+  const leads = useQuery({ queryKey: ['leads'], queryFn: () => api.get<LeadRow[]>('/leads'), enabled: open });
 
   useEffect(() => {
     if (!open) setQ('');
@@ -51,6 +52,14 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
             ))}
           </Command.Group>
           <Command.Group heading={t('k.actions')}>
+            <Command.Item value="new lead yeni aday" onSelect={() => run(() => { navigate('/leads#new'); window.dispatchEvent(new HashChangeEvent('hashchange')); })}>
+              <Plus aria-hidden />
+              {t('k.new_lead')}
+            </Command.Item>
+            <Command.Item value="import csv aktar sheets" onSelect={() => run(() => { navigate('/leads#import'); window.dispatchEvent(new HashChangeEvent('hashchange')); })}>
+              <FileUp aria-hidden />
+              {t('k.import')}
+            </Command.Item>
             <Command.Item value="sync make" onSelect={() => run(() => sync.mutate())}>
               <RefreshCw aria-hidden />
               {t('c.sync_now')} · Make
@@ -69,6 +78,17 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
               <span className="hint"><kbd>?</kbd></span>
             </Command.Item>
           </Command.Group>
+          {!!q.trim() && !!leads.data?.length && (
+            <Command.Group heading={t('k.leads')}>
+              {leads.data.slice(0, 400).map((l) => (
+                <Command.Item key={l.id} value={`lead ${l.name} ${l.email ?? ''} ${l.company ?? ''} ${l.id}`} onSelect={() => run(() => navigate(`/leads/${l.id}`))}>
+                  <UserRound aria-hidden />
+                  <span className="ellipsis">{l.name}</span>
+                  <span className="hint faint">{t(`ld.stage.${l.stage}`)}</span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
           {!!auto.data?.scenarios.length && (
             <Command.Group heading={t('k.scenarios')}>
               {auto.data.scenarios.map((s) => (

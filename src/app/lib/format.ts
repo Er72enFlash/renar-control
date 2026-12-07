@@ -58,3 +58,12 @@ export function duration(ms: number | null | undefined) {
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
   return `${Math.floor(ms / 60_000)} m ${Math.round((ms % 60_000) / 1000)} s`;
 }
+
+/** Compact age: "5 dk", "3 sa", "2 gün" (tr) / "5m", "3h", "2d" (en). */
+export function age(locale: string, ms: number, nowMs = Date.now()) {
+  const s = Math.max(0, (nowMs - ms) / 1000);
+  const tr = locale.startsWith('tr');
+  if (s < 3600) return tr ? `${Math.max(1, Math.round(s / 60))} dk` : `${Math.max(1, Math.round(s / 60))}m`;
+  if (s < 86400) return tr ? `${Math.round(s / 3600)} sa` : `${Math.round(s / 3600)}h`;
+  return tr ? `${Math.round(s / 86400)} gün` : `${Math.round(s / 86400)}d`;
+}

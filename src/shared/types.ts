@@ -97,6 +97,7 @@ export interface ActivityRow {
   entity_type: string | null;
   entity_id: string | null;
   summary: string;
+  data?: Record<string, unknown> | null;
 }
 
 export interface NoteRow {
@@ -192,6 +193,7 @@ export interface ImportResult {
 export interface TodayResponse {
   leads_7d: number;
   leads_prev_7d: number;
+  demo_7d: number;                  // of leads_7d, people who only tried a demo
   first_reply_hours: number | null; // median over leads that got a reply in the last 30 days
   replied_n: number;
   waiting: Array<Pick<LeadRow, 'id' | 'name' | 'source' | 'sector' | 'demo' | 'created_at'>>;

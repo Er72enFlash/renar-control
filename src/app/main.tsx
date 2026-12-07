@@ -14,6 +14,8 @@ import Placeholder from './pages/Placeholder';
 
 const ScenarioDetail = lazy(() => import('./pages/ScenarioDetail'));
 const Settings = lazy(() => import('./pages/Settings'));
+const Leads = lazy(() => import('./pages/Leads'));
+const LeadDetail = lazy(() => import('./pages/LeadDetail'));
 
 function App() {
   return (
@@ -24,7 +26,8 @@ function App() {
           <Route path="/automations" component={Automations} />
           <Route path="/automations/:id">{(p) => <ScenarioDetail id={p.id} />}</Route>
           <Route path="/settings" component={Settings} />
-          <Route path="/leads">{() => <Placeholder title="nav.leads" empty="p.leads.title" body="p.leads.body" />}</Route>
+          <Route path="/leads" component={Leads} />
+          <Route path="/leads/:id">{(p) => <LeadDetail key={p.id} id={p.id} />}</Route>
           <Route path="/clients">{() => <Placeholder title="nav.clients" empty="p.clients.title" body="p.clients.body" settings={false} />}</Route>
           <Route path="/website">{() => <Placeholder title="nav.website" empty="p.website.title" body="p.website.body" />}</Route>
           <Route path="/content">{() => <Placeholder title="nav.content" empty="p.content.title" body="p.content.body" settings={false} />}</Route>

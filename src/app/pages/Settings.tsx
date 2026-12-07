@@ -7,6 +7,7 @@ import { DataTable, type Column } from '../components/DataTable';
 import { api } from '../lib/api';
 import { ago, num, pct, when } from '../lib/format';
 import { useI18n, type Key } from '../i18n';
+import { activityText } from '../lib/activity';
 
 const SECRET_FOR: Record<string, string> = {
   make: 'MAKE_API_TOKEN',
@@ -175,7 +176,7 @@ export default function Settings() {
               {activity.data.map((a) => (
                 <div key={a.id} className="feed-item">
                   <time>{when(locale, a.at, labels)}</time>
-                  <span>{a.summary}</span>
+                  <span>{activityText(a, t, locale)}</span>
                 </div>
               ))}
             </div>

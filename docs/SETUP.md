@@ -85,9 +85,53 @@ Go to **Workers & Pages → renar-control → Settings → Variables and Secrets
 
 ---
 
-### Coming on Wednesday
+## Step 6. Let Make and Cal.com knock on a side door
 
-- An Access "bypass" rule for `/hooks/*`, so Make and Cal.com can send leads in.
-- Two more Secrets: `WEBHOOK_SECRET` and `CALCOM_WEBHOOK_SECRET`.
+New leads and bookings come in through `control.renarstudio.com/hooks/…`. That side door must skip the email login, but every message must carry a signature made with a secret only you know. Messages without a valid signature are refused.
 
-You'll get exact clicks for these when they are needed.
+**6a. A side-door rule in Access**
+
+1. Zero Trust → **Access** → **Applications** → **Add an application** → **Self-hosted**.
+2. **Name:** `Renar Control webhooks`.
+3. **Public hostname:** subdomain `control`, domain `renarstudio.com`, **path** `hooks/`.
+4. Add a policy:
+   - Name: `Webhooks`
+   - Action: **Bypass**
+   - Include → **Everyone**
+5. Save.
+
+**Check:** control.renarstudio.com still asks for your email. control.renarstudio.com/hooks/lead shows a short "not configured" or "bad signature" message instead of the login page.
+
+**6b. Two secret passwords**
+
+1. Make two long random passwords. Your browser's or password manager's "generate password" works, about 40 characters, letters and numbers only.
+2. In Cloudflare → renar-control → Settings → Variables and Secrets, add two Secrets:
+   - `WEBHOOK_SECRET`: the first password (Make uses it).
+   - `CALCOM_WEBHOOK_SECRET`: the second password (Cal.com uses it).
+3. Click **Deploy**. Keep both passwords open somewhere private for the next steps. Never paste them into a chat.
+
+## Step 7. Cal.com bookings
+
+1. In Cal.com, go to **Settings** → **Developer** → **Webhooks** → **New**.
+2. **Subscriber URL:** `https://control.renarstudio.com/hooks/calcom`
+3. **Event triggers:** tick only **Booking created**, **Booking rescheduled** and **Booking cancelled**.
+4. **Secret:** paste the second password (the same one as `CALCOM_WEBHOOK_SECRET`).
+5. Click **Ping test**, then **Create**.
+
+**Check:** in Renar Control → **Ayarlar**, "Cal.com bookings" shows **Connected**.
+
+## Step 8. Live leads from Make and the 08:30 email
+
+This step changes Make. Claude explains the exact change and asks you first. Nothing in Make changes until you say yes.
+
+- **Renar Demo:** after each form is answered, one extra module sends the same lead to Renar Control. It is signed with the first password, which you store in Make's data store (Claude gives the clicks).
+- **A new small scenario:** every day at 08:30 it fetches your summary from Renar Control and emails it to you with Gmail.
+
+## Importing what is already in your Sheets
+
+1. Open the sheet tab in Google Sheets: **Enquiries** in "Renar Studio — Client Enquiries", or **Leads** in "Renar Demo Leads".
+2. Click **File → Download → Comma-separated values (.csv)**.
+3. In Renar Control → **Adaylar**, click **CSV aktar** and choose the file.
+4. It shows how many rows are new and how many are already there. Click **Aktar**.
+
+You can run the import again anytime. Rows that are already in Renar Control are skipped.
