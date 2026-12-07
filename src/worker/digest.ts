@@ -33,7 +33,7 @@ const COPY = {
     hours: (h: string) => `${h} sa`,
     minutes: (m: number) => `${m} dk`,
     open: 'Renar Control’ü aç',
-    since: (d: string) => `${d} beri`,
+    since: (d: string) => d,
     demo: 'demo denedi',
   },
   en: {
@@ -61,7 +61,7 @@ const COPY = {
     hours: (h: string) => `${h} h`,
     minutes: (m: number) => `${m} min`,
     open: 'Open Renar Control',
-    since: (d: string) => `since ${d}`,
+    since: (d: string) => d,
     demo: 'tried a demo',
   },
 };
