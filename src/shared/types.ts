@@ -1,5 +1,6 @@
 // Shapes shared by the Worker API and the app.
 
+import type { Interest, Source, Stage } from './leads';
 export type RunStatus = 'success' | 'warning' | 'error';
 export type ConnectionStatus = 'not_connected' | 'ok' | 'error';
 
@@ -143,4 +144,57 @@ export interface SettingsResponse {
 export interface MeResponse {
   email: string;
   dev: boolean;
+}
+
+// ---------- leads ----------
+
+
+export interface LeadRow {
+  id: string;
+  source: Source;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  website: string | null;
+  instagram: string | null;
+  language: 'tr' | 'en';
+  interest: Interest;
+  message: string | null;
+  stage: Stage;
+  lost_reason: string | null;
+  next_step: string | null;
+  next_step_at: number | null;
+  call_at: number | null;
+  first_reply_at: number | null;
+  last_contact_at: number | null;
+  sector: string | null;
+  budget: string | null;
+  problems: string | null;
+  wants_call: number | null;
+  package: string | null;
+  has_business: string | null;
+  demo: string | null;
+  page: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface ImportResult {
+  kind: 'enquiries' | 'demo_leads' | null;
+  total: number;
+  created: number;
+  duplicates: number;
+  invalid: number;
+  dry_run: boolean;
+}
+
+export interface TodayResponse {
+  leads_7d: number;
+  leads_prev_7d: number;
+  first_reply_hours: number | null; // median over leads that got a reply in the last 30 days
+  replied_n: number;
+  waiting: Array<Pick<LeadRow, 'id' | 'name' | 'source' | 'sector' | 'demo' | 'created_at'>>;
+  calls: Array<Pick<LeadRow, 'id' | 'name' | 'call_at'>>;
+  followups: Array<Pick<LeadRow, 'id' | 'name' | 'next_step' | 'next_step_at' | 'stage'>>;
 }
