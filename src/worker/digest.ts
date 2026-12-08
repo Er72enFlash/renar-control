@@ -2,7 +2,7 @@
 import type { UsageDay } from '../shared/types';
 import { getSetting, now } from './lib';
 import { computeBudget, loadConnection } from './routes/automations';
-import { endOfIstanbulDay, todayData } from './routes/today';
+import { contentRhythm, endOfIstanbulDay, todayData } from './routes/today';
 import { istanbulToday } from '../shared/clients';
 
 const DAY = 86_400_000;
@@ -24,6 +24,8 @@ const COPY = {
     followup_row: 'Takip',
     task_row: 'Görev',
     project_row: 'Proje teslimi',
+    post_row: 'Paylaşım günü',
+    post_text: (n: string) => `Son gönderi ${n}. Bugün için hazır gönderi yok.`,
     failed_row: 'Hatalı çalışma',
     new_24h: 'Son 24 saatte yeni aday',
     leads_7d: 'Bu hafta aday',
@@ -53,6 +55,8 @@ const COPY = {
     followup_row: 'Follow up',
     task_row: 'Task',
     project_row: 'Project due',
+    post_row: 'Post day',
+    post_text: (n: string) => `Last post ${n}. Nothing is ready for today.`,
     failed_row: 'Failed run',
     new_24h: 'New leads, last 24 h',
     leads_7d: 'Leads this week',
@@ -81,7 +85,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
   const fTime = new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const fNum = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
-  const [today, tasks, failed, new24, conn, usage, override] = await Promise.all([
+  const [today, tasks, failed, new24, conn, usage, override, rhythm] = await Promise.all([
     todayData(db, t),
     db.prepare('SELECT title, due_at FROM tasks WHERE done_at IS NULL AND due_at IS NOT NULL AND due_at <= ? ORDER BY due_at LIMIT 20').bind(endOfIstanbulDay(t)).all<{ title: string; due_at: number }>(),
     db
@@ -92,6 +96,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
     loadConnection(db, 'make'),
     db.prepare('SELECT date, operations, centicredits FROM make_usage_daily WHERE date >= ? ORDER BY date').bind(new Date(t - 9 * DAY).toISOString().slice(0, 10)).all<UsageDay>(),
     getSetting<number | null>(db, 'make_ops_limit'),
+    contentRhythm(db, t),
   ]);
   const budget = computeBudget(conn, usage.results, override, t);
   const callsToday = today.calls.filter((x) => x.call_at! <= endOfIstanbulDay(t));
@@ -118,6 +123,9 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
     })),
     ...today.followups.map<Row>((l) => ({ tag: L.followup_row, tone: l.next_step_at! < t ? 'bad' : 'warn', text: `${l.name}${l.next_step ? ` · ${l.next_step}` : ''}`, meta: fShort.format(l.next_step_at!), href: `${appUrl}/leads/${l.id}` })),
     ...today.projects_due.map<Row>((p) => ({ tag: L.project_row, tone: p.due_date! < istanbulToday(t) ? 'bad' : 'warn', text: `${p.client_name} · ${p.name}`, meta: fShort.format(Date.parse(`${p.due_date}T12:00:00Z`)), href: `${appUrl}/projects/${p.id}` })),
+    ...(rhythm && !rhythm.planned && rhythm.next <= istanbulToday(t)
+      ? [{ tag: L.post_row, tone: rhythm.next < istanbulToday(t) ? 'bad' : 'warn', text: L.post_text(rhythm.last_at ? fShort.format(rhythm.last_at) : '—'), meta: '', href: `${appUrl}/content` } as Row]
+      : []),
     ...tasks.results.map<Row>((x) => ({ tag: L.task_row, tone: x.due_at < t ? 'bad' : 'warn', text: x.title, meta: fShort.format(x.due_at) })),
     ...failed.results.map<Row>((f) => ({ tag: L.failed_row, tone: 'bad', text: f.name, meta: `× ${f.n}`, href: `${appUrl}/automations` })),
   ];

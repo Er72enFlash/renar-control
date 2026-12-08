@@ -50,6 +50,11 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
       return t('act.client_deleted', { name });
     case 'project.deleted':
       return t('act.project_deleted', { name: `${name}${d.project ? ` · ${d.project}` : ''}` });
+    case 'post.created':
+      return t('act.post_created', { name });
+    case 'post.stage':
+      if (!d.to) break;
+      return `${name}: ${t(`co.stage.${d.from}` as Key)} → ${t(`co.stage.${d.to}` as Key)}`;
     case 'note.added':
       return t('act.note');
     case 'task.done':

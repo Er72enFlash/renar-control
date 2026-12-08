@@ -18,6 +18,7 @@ const Leads = lazy(() => import('./pages/Leads'));
 const LeadDetail = lazy(() => import('./pages/LeadDetail'));
 const Website = lazy(() => import('./pages/Website'));
 const Clients = lazy(() => import('./pages/Clients'));
+const Content = lazy(() => import('./pages/Content'));
 const ClientDetail = lazy(() => import('./pages/ClientDetail'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 
@@ -36,7 +37,7 @@ function App() {
           <Route path="/clients/:id">{(p) => <ClientDetail key={p.id} id={p.id} />}</Route>
           <Route path="/projects/:id">{(p) => <ProjectDetail key={p.id} id={p.id} />}</Route>
           <Route path="/website" component={Website} />
-          <Route path="/content">{() => <Placeholder title="nav.content" empty="p.content.title" body="p.content.body" settings={false} />}</Route>
+          <Route path="/content" component={Content} />
           <Route path="/inbox">{() => <Placeholder title="nav.inbox" empty="p.inbox.title" body="p.inbox.body" settings={false} />}</Route>
           <Route path="/reports">{() => <Placeholder title="nav.reports" empty="p.reports.title" body="p.reports.body" settings={false} />}</Route>
           <Route>{() => <Placeholder title="nav.today" empty="k.empty" body="k.empty" settings={false} />}</Route>

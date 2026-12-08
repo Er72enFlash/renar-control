@@ -17,6 +17,7 @@ interface __BaseEnv_Env {
 	CALCOM_WEBHOOK_SECRET: string;
 	CF_API_TOKEN: string;
 	GITHUB_TOKEN: string;
+	INSTAGRAM_TOKEN: string;
 	DEV_AUTH_BYPASS: string;
 	MAKE_API_BASE: string;
 }
@@ -31,7 +32,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "MAKE_ZONE" | "MAKE_ORG_ID" | "MAKE_TEAM_ID" | "APP_TZ" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD" | "OWNER_EMAIL" | "MAKE_API_TOKEN" | "TELEGRAM_BOT_TOKEN" | "WEBHOOK_SECRET" | "CALCOM_WEBHOOK_SECRET" | "CF_API_TOKEN" | "GITHUB_TOKEN" | "DEV_AUTH_BYPASS" | "MAKE_API_BASE">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "MAKE_ZONE" | "MAKE_ORG_ID" | "MAKE_TEAM_ID" | "APP_TZ" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD" | "OWNER_EMAIL" | "MAKE_API_TOKEN" | "TELEGRAM_BOT_TOKEN" | "WEBHOOK_SECRET" | "CALCOM_WEBHOOK_SECRET" | "CF_API_TOKEN" | "GITHUB_TOKEN" | "INSTAGRAM_TOKEN" | "DEV_AUTH_BYPASS" | "MAKE_API_BASE">> {}
 }
 declare module "*.txt" {
 	const value: string;

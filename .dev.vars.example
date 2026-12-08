@@ -9,6 +9,7 @@ WEBHOOK_SECRET=
 CALCOM_WEBHOOK_SECRET=
 CF_API_TOKEN=
 GITHUB_TOKEN=
+INSTAGRAM_TOKEN=
 # Skips the Access check, and only on localhost.
 DEV_AUTH_BYPASS=1
 # Local only: replay recorded Make responses (http://127.0.0.1:9911).

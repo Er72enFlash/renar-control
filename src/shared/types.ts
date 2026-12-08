@@ -266,6 +266,7 @@ export interface TodayResponse {
   visitors: { last_7d: number; prev_7d: number | null } | null;                             // null = analytics not connected
   projects_due: Array<Pick<ProjectListRow, 'id' | 'name' | 'client_name' | 'due_date' | 'status'>>; // open projects due within 3 days or late
   projects_open: number;
+  content: { last_at: number | null; next: string; planned: boolean } | null; // posting rhythm: one post every 2 days
 }
 
 // ---------- website ----------
@@ -323,4 +324,70 @@ export interface WebsiteResponse {
   incidents: SiteIncident[];
   analytics: Feed<Analytics>;
   deploys: Feed<Deploy[]>;
+}
+
+// ---------- content ----------
+
+export const POST_STAGES = ['idea', 'script', 'designed', 'qa_passed', 'scheduled', 'posted'] as const;
+export type PostStage = (typeof POST_STAGES)[number];
+export const POST_FORMATS = ['carousel', 'reel', 'single', 'story'] as const;
+export type PostFormat = (typeof POST_FORMATS)[number];
+/** Final checks before a post goes out (from the renar-content-qa rules). */
+export const QA_CHECKS = ['sizes', 'order', 'spelling', 'brand', 'demo_label', 'personal_data', 'claims', 'caption'] as const;
+export type QaCheck = (typeof QA_CHECKS)[number];
+
+export interface PostResults {
+  reach?: number | null;
+  likes?: number | null;
+  comments?: number | null;
+  saves?: number | null;
+  shares?: number | null;
+  follows?: number | null;
+}
+
+export interface PostRow {
+  id: string;
+  title: string;
+  format: PostFormat;
+  stage: PostStage;
+  planned_date: string | null; // YYYY-MM-DD
+  posted_at: number | null;
+  caption_tr: string | null;
+  caption_en: string | null;
+  qa: Partial<Record<QaCheck, number>> | null; // check → when ticked
+  results: PostResults | null;               // typed in by hand when Instagram is not connected
+  instagram_url: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface IgMedia {
+  id: string;
+  caption: string | null;
+  type: string;            // IMAGE | VIDEO | CAROUSEL_ALBUM
+  product: string | null;  // FEED | REELS | STORY
+  permalink: string;
+  at: number;
+  likes: number | null;
+  comments: number | null;
+  reach: number | null;
+  saved: number | null;
+  shares: number | null;
+  views: number | null;
+  interactions: number | null;
+}
+
+export interface Instagram {
+  username: string;
+  name: string | null;
+  followers: number | null;
+  follows: number | null;
+  media_count: number | null;
+  media: IgMedia[];
+  followers_history: Array<{ date: string; n: number }>; // one point per day, recorded by Renar Control
+}
+
+export interface ContentResponse {
+  posts: PostRow[];
+  instagram: Feed<Instagram>;
 }

@@ -5,7 +5,7 @@ import { getSetting, logActivity, secret, setConnection, setSetting } from '../l
 import { findChat, sendTelegram } from '../telegram';
 import { readJson } from '../http';
 
-const SECRET_NAMES = ['ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'OWNER_EMAIL', 'MAKE_API_TOKEN', 'TELEGRAM_BOT_TOKEN', 'WEBHOOK_SECRET', 'CALCOM_WEBHOOK_SECRET', 'CF_API_TOKEN', 'GITHUB_TOKEN'] as const;
+const SECRET_NAMES = ['ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'OWNER_EMAIL', 'MAKE_API_TOKEN', 'TELEGRAM_BOT_TOKEN', 'WEBHOOK_SECRET', 'CALCOM_WEBHOOK_SECRET', 'CF_API_TOKEN', 'GITHUB_TOKEN', 'INSTAGRAM_TOKEN'] as const;
 
 const app = new Hono<{ Bindings: Env }>();
 

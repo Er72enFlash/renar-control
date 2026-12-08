@@ -32,7 +32,10 @@ export default function Today() {
   const ratio = b?.limit && b.used != null ? b.used / b.limit : null;
   const loading = auto.isLoading || tasks.isLoading || today.isLoading;
   const siteDown = d?.site && !d.site.ok ? d.site.down : [];
-  const needsN = siteDown.length + failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
+  // Post day: the 2-day rhythm says today (or earlier) and nothing is ready. 0 = today, negative = late.
+  const postDueN = d?.content && !d.content.planned ? daysUntil(d.content.next) : null;
+  const postDue = postDueN != null && postDueN <= 0 ? postDueN : null;
+  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
   const reply = d?.first_reply_hours;
 
   return (
@@ -119,6 +122,13 @@ export default function Today() {
                     <span className="meta">{shortDate(locale, l.next_step_at!)}</span>
                   </Link>
                 ))}
+                {postDue != null && (
+                  <Link href="/content" className="list-item">
+                    <Status tone={postDue < 0 ? 'bad' : 'warn'}>{postDue < 0 ? t('t.post_late') : t('t.post_day')}</Status>
+                    <span className="grow title">{t('t.post_text')}</span>
+                    <span className="meta">{d?.content?.last_at ? ago(locale, d.content.last_at) : ''}</span>
+                  </Link>
+                )}
                 {d?.projects_due.map((p) => {
                   const late = daysUntil(p.due_date!) < 0;
                   return (

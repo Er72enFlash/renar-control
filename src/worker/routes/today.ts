@@ -4,7 +4,7 @@ import type { TodayResponse } from '../../shared/types';
 import { now } from '../lib';
 import { addDays, istanbulToday } from '../../shared/clients';
 import { siteStatus } from './website';
-import type { Analytics } from '../../shared/types';
+import type { Analytics, Instagram } from '../../shared/types';
 
 const DAY = 86_400_000;
 const TR_OFFSET = 3 * 3_600_000; // İstanbul is UTC+3 all year
@@ -16,7 +16,7 @@ export function endOfIstanbulDay(t: number) {
 
 const app = new Hono<{ Bindings: Env }>();
 
-export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayResponse, 'site' | 'visitors'>> {
+export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayResponse, 'site' | 'visitors' | 'content'>> {
   const eod = endOfIstanbulDay(t);
   const [counts, replies, waiting, calls, followups, due, open] = await db.batch([
     db.prepare(
@@ -59,14 +59,32 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
   };
 }
 
+/** Posting rhythm: one post every 2 days. Null until there is anything to go by. */
+export async function contentRhythm(db: D1Database, t = now()): Promise<TodayResponse['content']> {
+  const [posted, ig, planned, any] = await db.batch([
+    db.prepare("SELECT MAX(posted_at) AS at FROM posts WHERE stage = 'posted'"),
+    db.prepare("SELECT value FROM cache WHERE key = 'instagram' AND EXISTS (SELECT 1 FROM connections WHERE id = 'instagram' AND status = 'ok')"),
+    db.prepare("SELECT COUNT(*) AS n FROM posts WHERE stage IN ('qa_passed', 'scheduled') AND planned_date IS NOT NULL AND planned_date <= ?").bind(addDays(istanbulToday(t), 1)),
+    db.prepare('SELECT COUNT(*) AS n FROM posts'),
+  ]);
+  const igRow = ig.results[0] as { value: string } | undefined;
+  const igLast = igRow ? Math.max(0, ...(JSON.parse(igRow.value) as Instagram).media.map((m) => m.at)) || null : null;
+  const ownLast = (posted.results[0] as { at: number | null }).at;
+  const last = Math.max(ownLast ?? 0, igLast ?? 0) || null;
+  if (!last && !(any.results[0] as { n: number }).n && !igRow) return null;
+  const next = last ? addDays(istanbulToday(last), 2) : istanbulToday(t);
+  return { last_at: last, next, planned: (planned.results[0] as { n: number }).n > 0 };
+}
+
 app.get('/', async (c) => {
   const db = c.env.DB;
   const t = now();
-  const [base, site, cache, conn] = await Promise.all([
+  const [base, site, cache, conn, content] = await Promise.all([
     todayData(db, t),
     siteStatus(db, t),
     db.prepare("SELECT value FROM cache WHERE key = 'analytics'").first<{ value: string }>(),
     db.prepare("SELECT status FROM connections WHERE id = 'cf_analytics'").first<{ status: string }>(),
+    contentRhythm(db, t),
   ]);
   const down = site.filter((s) => s.ok === false);
   let visitors: TodayResponse['visitors'] = null;
@@ -82,6 +100,7 @@ app.get('/', async (c) => {
       ? { ok: down.length === 0, down: down.map((s) => s.url), checked_at: Math.max(...site.map((s) => s.checked_at ?? 0)), uptime_7d: site[0]?.uptime_7d ?? null }
       : null,
     visitors,
+    content,
   });
 });
 

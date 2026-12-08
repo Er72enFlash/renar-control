@@ -10,7 +10,7 @@ import type { Analytics, Deploy } from '../../shared/types';
 const DAY = 86_400_000;
 const app = new Hono<{ Bindings: Env }>();
 
-async function feed<T>(db: D1Database, key: string, conn: string): Promise<Feed<T>> {
+export async function feed<T>(db: D1Database, key: string, conn: string): Promise<Feed<T>> {
   const [row, c] = await Promise.all([
     db.prepare('SELECT value, fetched_at FROM cache WHERE key = ?').bind(key).first<{ value: string; fetched_at: number }>(),
     db.prepare('SELECT status, last_error FROM connections WHERE id = ?').bind(conn).first<{ status: string; last_error: string | null }>(),

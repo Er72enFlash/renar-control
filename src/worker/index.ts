@@ -11,6 +11,8 @@ import leads from './routes/leads';
 import { clients, projects } from './routes/clients';
 import website from './routes/website';
 import { refreshSiteData, runSiteChecks } from './site';
+import { refreshInstagram } from './instagram';
+import content from './routes/content';
 import today from './routes/today';
 import records from './routes/records';
 import settings from './routes/settings';
@@ -119,6 +121,7 @@ api.route('/clients', clients);
 api.route('/projects', projects);
 api.route('/today', today);
 api.route('/website', website);
+api.route('/content', content);
 api.route('/settings', settings);
 api.route('/', records);
 
@@ -151,6 +154,9 @@ export default {
     ctx.waitUntil(syncMake(env, env.DB));
     ctx.waitUntil(runSiteChecks(env, env.DB).catch((e) => log('error', 'site_checks', { error: (e as Error).message })));
     // Analytics + deploys: every 30 min (cached; the page can force a refresh).
-    if (new Date(controller.scheduledTime).getUTCMinutes() % 30 < 5) ctx.waitUntil(refreshSiteData(env, env.DB));
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 30 < 5) {
+      ctx.waitUntil(refreshSiteData(env, env.DB));
+      ctx.waitUntil(refreshInstagram(env, env.DB).catch((e) => log('error', 'instagram', { error: (e as Error).message })));
+    }
   },
 } satisfies ExportedHandler<Env>;

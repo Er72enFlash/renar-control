@@ -16,8 +16,9 @@ const SECRET_FOR: Record<string, string> = {
   calcom: 'CALCOM_WEBHOOK_SECRET',
   cf_analytics: 'CF_API_TOKEN',
   github: 'GITHUB_TOKEN',
+  instagram: 'INSTAGRAM_TOKEN',
 };
-const ORDER = ['make', 'telegram', 'make_webhook', 'calcom', 'cf_analytics', 'github'];
+const ORDER = ['make', 'telegram', 'make_webhook', 'calcom', 'cf_analytics', 'github', 'instagram'];
 
 export default function Settings() {
   const { t, locale } = useI18n();

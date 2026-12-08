@@ -150,6 +150,53 @@ Both do nothing until you add the key below.
 
 To send it to a different address: open the scenario, click the Gmail module, change **To**, click **OK**, then **Save**.
 
+## Step 9. Website visitors (Cloudflare Web Analytics)
+
+1. In Cloudflare, open **Analytics & Logs → Web Analytics**. Check that **renarstudio.com** is in the list. If not, click **Add a site**, type `renarstudio.com`, and choose the automatic setup.
+2. Click your profile icon (top right) → **Profile** → **API Tokens** → **Create Token**.
+3. Next to **Create Custom Token**, click **Get started**.
+4. **Token name:** `Renar Control analytics`.
+5. **Permissions:** choose **Account** → **Account Analytics** → **Read**.
+6. **Account Resources:** Include → your account.
+7. Click **Continue to summary**, then **Create Token**. Copy the token. Do not paste it in the chat.
+8. In **Workers & Pages → renar-control → Settings → Variables and Secrets** (top section), click **Add**: Type **Secret**, name `CF_API_TOKEN`, paste the token, click **Deploy**.
+
+**Check:** Renar Control → **Web sitesi** shows the visitors chart within 30 minutes. Click **Şimdi kontrol et** to load it right away.
+
+## Step 10. Deploys (GitHub, read only)
+
+1. On github.com, click your photo (top right) → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. **Name:** `Renar Control`. **Expiration:** 1 year.
+3. **Repository access:** **Only select repositories** → `renar-studio` and `renar-control`.
+4. **Permissions → Repository permissions:** **Contents: Read-only**, **Checks: Read-only**. (Metadata is added by itself.)
+5. Click **Generate token** and copy it. Do not paste it in the chat.
+6. Save it in Cloudflare like Step 9.8, with the name `GITHUB_TOKEN`.
+
+**Check:** **Web sitesi → Yayınlar** lists your latest changes with **Yayında** or **Derleme başarısız** next to each.
+
+## Step 11. Instagram
+
+Your Instagram account must be a **Professional** account (Business or Creator). It does not need a Facebook Page.
+
+**11a. Check the account type (on your phone)**
+
+1. Open Instagram → your profile → the menu (three lines, top right) → **Settings and activity** → **Account type and tools**.
+2. If you see **Switch to professional account**, tap it and choose **Business**. If you see **Switch to personal account**, you are already Professional.
+
+**11b. Make the Meta app and the token (on a computer)**
+
+1. Go to developers.facebook.com and log in. Click **My Apps → Create App**.
+2. **App name:** `Renar Control`. Click **Next**.
+3. **Use case:** choose **Manage messaging & content on Instagram**. Click **Next** until **Create app**.
+4. In the app, open **Instagram → API setup with Instagram login**.
+5. Under **Generate access tokens**, click **Add account** and log in with the Renar Studio Instagram account. Allow everything it asks.
+6. Click **Generate token** next to the account. Copy the token. Do not paste it in the chat.
+7. Save it in Cloudflare like Step 9.8, with the name `INSTAGRAM_TOKEN`.
+
+The token lasts 60 days, but Renar Control renews it by itself every week. You only do this once, unless you change your Instagram password or remove the app.
+
+**Check:** Renar Control → **İçerik** shows your followers and the reach of your last posts. Click **Instagram’ı yenile** to load it right away.
+
 ## Importing what is already in your Sheets
 
 1. Open the sheet tab in Google Sheets: **Enquiries** in "Renar Studio — Client Enquiries", or **Leads** in "Renar Demo Leads".
