@@ -8,6 +8,8 @@ import { syncMake } from './make';
 import automations from './routes/automations';
 import hooks from './routes/hooks';
 import leads from './routes/leads';
+import website from './routes/website';
+import { refreshSiteData, runSiteChecks } from './site';
 import today from './routes/today';
 import records from './routes/records';
 import settings from './routes/settings';
@@ -113,6 +115,7 @@ api.get('/search', async (c) => {
 api.route('/automations', automations);
 api.route('/leads', leads);
 api.route('/today', today);
+api.route('/website', website);
 api.route('/settings', settings);
 api.route('/', records);
 
@@ -143,5 +146,8 @@ export default {
   async scheduled(controller, env, ctx) {
     log('info', 'cron', { cron: controller.cron });
     ctx.waitUntil(syncMake(env, env.DB));
+    ctx.waitUntil(runSiteChecks(env, env.DB).catch((e) => log('error', 'site_checks', { error: (e as Error).message })));
+    // Analytics + deploys: every 30 min (cached; the page can force a refresh).
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 30 < 5) ctx.waitUntil(refreshSiteData(env, env.DB));
   },
 } satisfies ExportedHandler<Env>;

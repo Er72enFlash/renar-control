@@ -199,4 +199,63 @@ export interface TodayResponse {
   waiting: Array<Pick<LeadRow, 'id' | 'name' | 'source' | 'sector' | 'demo' | 'created_at'>>;
   calls: Array<Pick<LeadRow, 'id' | 'name' | 'call_at'>>;
   followups: Array<Pick<LeadRow, 'id' | 'name' | 'next_step' | 'next_step_at' | 'stage'>>;
+  site: { ok: boolean; down: string[]; checked_at: number; uptime_7d: number | null } | null; // null = never checked
+  visitors: { last_7d: number; prev_7d: number | null } | null;                             // null = analytics not connected
+}
+
+// ---------- website ----------
+
+export interface Feed<T> {
+  state: ConnectionStatus;
+  error: string | null;
+  fetched_at: number | null;
+  data: T | null;
+}
+
+export interface SiteUrlStatus {
+  url: string;
+  checked_at: number | null;
+  ok: boolean | null;
+  status: number | null;
+  ms: number | null;
+  error: string | null;
+  since: number | null;          // when the current up/down state began (null = always)
+  uptime_24h: number | null;
+  uptime_7d: number | null;
+  uptime_30d: number | null;
+  median_ms_24h: number | null;
+}
+
+export interface SiteIncident {
+  url: string;
+  start: number;
+  end: number | null;            // null = still down
+  error: string | null;
+  checks: number;
+}
+
+export interface Analytics {
+  days: Array<{ date: string; visits: number; views: number }>;
+  pages: Array<{ path: string; views: number }>;
+  referrers: Array<{ host: string; visits: number }>;
+  countries: Array<{ name: string; visits: number }>;
+  devices: Array<{ name: string; visits: number }>;
+}
+
+export interface Deploy {
+  repo: string;
+  sha: string;
+  message: string;
+  at: number;
+  url: string;
+  build: 'success' | 'failure' | 'running' | 'none';
+  build_url: string | null;
+}
+
+export interface WebsiteResponse {
+  status: SiteUrlStatus[];
+  series: Array<{ at: number; url: string; ok: number; ms: number }>;
+  incidents: SiteIncident[];
+  analytics: Feed<Analytics>;
+  deploys: Feed<Deploy[]>;
 }

@@ -2,6 +2,8 @@
 import { Hono } from 'hono';
 import type { TodayResponse } from '../../shared/types';
 import { now } from '../lib';
+import { siteStatus } from './website';
+import type { Analytics } from '../../shared/types';
 
 const DAY = 86_400_000;
 const TR_OFFSET = 3 * 3_600_000; // İstanbul is UTC+3 all year
@@ -13,7 +15,7 @@ export function endOfIstanbulDay(t: number) {
 
 const app = new Hono<{ Bindings: Env }>();
 
-export async function todayData(db: D1Database, t = now()): Promise<TodayResponse> {
+export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayResponse, 'site' | 'visitors'>> {
   const eod = endOfIstanbulDay(t);
   const [counts, replies, waiting, calls, followups] = await db.batch([
     db.prepare(
@@ -49,6 +51,30 @@ export async function todayData(db: D1Database, t = now()): Promise<TodayRespons
   };
 }
 
-app.get('/', async (c) => c.json<TodayResponse>(await todayData(c.env.DB)));
+app.get('/', async (c) => {
+  const db = c.env.DB;
+  const t = now();
+  const [base, site, cache, conn] = await Promise.all([
+    todayData(db, t),
+    siteStatus(db, t),
+    db.prepare("SELECT value FROM cache WHERE key = 'analytics'").first<{ value: string }>(),
+    db.prepare("SELECT status FROM connections WHERE id = 'cf_analytics'").first<{ status: string }>(),
+  ]);
+  const down = site.filter((s) => s.ok === false);
+  let visitors: TodayResponse['visitors'] = null;
+  if (cache && conn?.status === 'ok') {
+    const a = JSON.parse(cache.value) as Analytics;
+    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    const sum = (from: number, to: number) => a.days.filter((d) => d.date >= iso(t - from * DAY) && d.date <= iso(t - to * DAY)).reduce((n, d) => n + d.visits, 0);
+    visitors = { last_7d: sum(6, 0), prev_7d: sum(13, 7) };
+  }
+  return c.json<TodayResponse>({
+    ...base,
+    site: site.some((s) => s.checked_at)
+      ? { ok: down.length === 0, down: down.map((s) => s.url), checked_at: Math.max(...site.map((s) => s.checked_at ?? 0)), uptime_7d: site[0]?.uptime_7d ?? null }
+      : null,
+    visitors,
+  });
+});
 
 export default app;

@@ -30,7 +30,8 @@ export default function Today() {
   const b = auto.data?.budget;
   const ratio = b?.limit && b.used != null ? b.used / b.limit : null;
   const loading = auto.isLoading || tasks.isLoading || today.isLoading;
-  const needsN = failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length : 0);
+  const siteDown = d?.site && !d.site.ok ? d.site.down : [];
+  const needsN = siteDown.length + failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length : 0);
   const reply = d?.first_reply_hours;
 
   return (
@@ -58,8 +59,16 @@ export default function Today() {
               </div>
             )}
           </div>
-          <div className="stat"><dt>{t('t.site')}</dt><dd><Status tone="idle">{t('t.not_connected')}</Status></dd></div>
-          <div className="stat"><dt>{t('t.visitors')}</dt><dd><Status tone="idle">{t('t.not_connected')}</Status></dd></div>
+          <div className="stat">
+            <dt><Link href="/website" className="plain">{t('t.site')}</Link></dt>
+            <dd>{!d ? '—' : !d.site ? <Status tone="idle">{t('t.site_never')}</Status> : d.site.ok ? <Status tone="ok">{t('t.site_up')}</Status> : <Status tone="bad">{t('t.site_down')}</Status>}</dd>
+            {d?.site?.uptime_7d != null && <div className="note">{t('t.site_note', { p: pct(locale, Math.floor(d.site.uptime_7d * 1000) / 1000) })}</div>}
+          </div>
+          <div className="stat">
+            <dt><Link href="/website" className="plain">{t('t.visitors')}</Link></dt>
+            <dd className="num">{!d ? '—' : d.visitors ? num(locale, d.visitors.last_7d) : <Status tone="idle">{t('t.not_connected')}</Status>}</dd>
+            {d?.visitors?.prev_7d != null && <div className="note">{t('t.visitors_note', { n: num(locale, d.visitors.prev_7d) })}</div>}
+          </div>
         </dl>
       </Panel>
 
@@ -72,6 +81,12 @@ export default function Today() {
               <p className="empty-inline">{t('t.all_clear')}</p>
             ) : (
               <div className="list">
+                {siteDown.map((u) => (
+                  <Link key={u} href="/website" className="list-item">
+                    <Status tone="bad">{t('t.site_down_row')}</Status>
+                    <span className="grow title">{u.replace(/^https:\/\//, '')}</span>
+                  </Link>
+                ))}
                 {callsToday.map((c) => (
                   <Link key={`c${c.id}`} href={`/leads/${c.id}`} className="list-item">
                     <Status tone="ok">{t('t.call_today')}</Status>

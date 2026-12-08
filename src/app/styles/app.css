@@ -439,7 +439,7 @@ dialog::backdrop { background: var(--scrim); }
 .keys span:nth-child(even) { display: flex; gap: 3px; justify-content: flex-end; }
 
 /* ---------- lists ---------- */
-.list { display: grid; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .list-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
 .list-item:last-child { border-bottom: 0; }
 a.list-item:hover { background: var(--hover); text-decoration: none; }
@@ -508,10 +508,52 @@ a.list-item:hover { background: var(--hover); text-decoration: none; }
 .kv dd.pre { white-space: pre-wrap; }
 .actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
+
+/* ---------- shared bits ---------- */
+.small { font-size: var(--fs-sm); }
+a.plain { color: inherit; }
+a.plain:hover { color: var(--accent-ink); }
+.panel-sect { padding: 14px; border-top: 1px solid var(--line); }
+.grid-main-side.wide-side { grid-template-columns: minmax(0, 1fr) minmax(340px, 0.75fr); }
+
+/* ---------- website: check strip (one bar per 5-min check) ---------- */
+.checkstrip { position: relative; min-width: 160px; }
+.checkstrip svg { display: block; width: 100%; height: 24px; overflow: visible; touch-action: none; }
+.checkstrip .base { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.checkstrip rect.ok { fill: var(--series); opacity: .55; }
+.checkstrip rect.ok.on { opacity: 1; }
+.checkstrip rect.bad { fill: var(--bad-mark); }
+.checkstrip-tip, .vchart-tip {
+  position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 5; pointer-events: none;
+  padding: 5px 8px; border-radius: var(--r); background: var(--navy); color: #EEF3FC; font-size: var(--fs-xs); white-space: nowrap; box-shadow: var(--shadow-pop);
+}
+
+/* ---------- website: visits chart ---------- */
+.vchart { margin: 0; }
+.vchart-plot { position: relative; padding-left: 40px; }
+.vchart-plot svg { display: block; width: 100%; height: 140px; }
+.vchart .grid { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vchart .axis { stroke: var(--axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vchart .bar { fill: var(--series); opacity: .8; }
+.vchart .bar.on { opacity: 1; }
+.vchart-y { position: absolute; left: 0; width: 34px; text-align: right; font-size: var(--fs-xs); color: var(--text-3); transform: translateY(-50%); }
+.vchart-y.top { top: 0; }
+.vchart-y.mid { top: 50%; }
+.vchart-tip { bottom: auto; top: -4px; transform: translate(-50%, -100%); display: grid; gap: 1px; }
+.vchart-x { display: flex; justify-content: space-between; padding: 6px 0 0 40px; font-size: var(--fs-xs); color: var(--text-3); }
+
+/* ---------- ranked lists ---------- */
+.ranked-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+.ranked h3 { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+.ranked ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.ranked li { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 6px 0 8px; font-size: var(--fs-sm); border-bottom: 1px solid var(--line); }
+.ranked li:last-child { border-bottom: 0; }
+.ranked li > i { position: absolute; left: 0; bottom: 2px; height: 2px; border-radius: 1px; background: var(--series); opacity: .7; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1500px) { .dt .hide-md { display: none; } }
 @media (max-width: 1100px) {
-  .grid-main-side { grid-template-columns: minmax(0, 1fr); }
+  .grid-main-side, .grid-main-side.wide-side { grid-template-columns: minmax(0, 1fr); }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -572,6 +614,8 @@ a.list-item:hover { background: var(--hover); text-decoration: none; }
   .stepper { flex-wrap: wrap; }
   .stepper button { flex: 1 0 33.33%; border-bottom: 1px solid var(--line); height: 44px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .dt .hide-sm, .list-item .hide-sm { display: none; }
+  .ranked-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 761px) { .tabbar, .rail-scrim { display: none; } }
 
