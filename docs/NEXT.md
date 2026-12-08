@@ -36,7 +36,7 @@ After that, test end to end:
 
 ## Still to confirm
 
-- Does a push start a Workers Build by itself? Earlier, Eren had to click "Retry build".
+- Pushes did not start Workers Builds because the Cloudflare Workers and Pages GitHub app had no access to renar-control. Eren added it on 8 Dec; the next push should build by itself.
 - Eren sometimes saw the old team name somewhere in Cloudflare. Login works, so it is harmless, but find out where it shows.
 - Eren added secrets to the renar-studio project by mistake and was told to delete only those 3. Check that he did.
 
