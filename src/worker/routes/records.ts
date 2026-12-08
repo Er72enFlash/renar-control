@@ -106,7 +106,11 @@ app.get('/activity', async (c) => {
   const type = c.req.query('entity_type');
   const id = c.req.query('entity_id');
   const db = c.env.DB;
-  const rows = type && id
+  const cols = 'id, at, actor, kind, entity_type, entity_id, summary, data';
+  // A client's history includes its projects'.
+  const rows = type === 'client' && id
+    ? await db.prepare(`SELECT ${cols} FROM activity WHERE ((entity_type = 'client' AND entity_id = ?1) OR (entity_type = 'project' AND entity_id IN (SELECT id FROM projects WHERE client_id = ?1))) AND at < ?2 ORDER BY at DESC LIMIT ?3`).bind(id, before, limit).all<ActivityRow & { data: string | null }>()
+    : type && id
     ? await db.prepare('SELECT id, at, actor, kind, entity_type, entity_id, summary, data FROM activity WHERE entity_type = ? AND entity_id = ? AND at < ? ORDER BY at DESC LIMIT ?').bind(type, id, before, limit).all<ActivityRow & { data: string | null }>()
     : await db.prepare('SELECT id, at, actor, kind, entity_type, entity_id, summary, data FROM activity WHERE at < ? ORDER BY at DESC LIMIT ?').bind(before, limit).all<ActivityRow & { data: string | null }>();
   return c.json(rows.results.map((r) => ({ ...r, data: r.data ? safeParse(r.data) : null })));

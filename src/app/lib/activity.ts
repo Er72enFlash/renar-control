@@ -35,6 +35,21 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
     case 'lead.import':
       if (typeof d.n !== 'number') break;
       return t('act.import', { n: d.n, sheet: t(d.kind === 'enquiries' ? 'im.kind.enquiries' : 'im.kind.demo_leads') });
+    case 'client.created':
+      return withName ? t('act.client_created', { name }) : t('act.client_created_self');
+    case 'lead.client':
+      return who(t('act.lead_client'));
+    case 'project.created': {
+      const pkg = typeof d.package === 'string' ? t(`pr.pkg.${d.package}` as Key) : '';
+      return withName ? t('act.project_created', { name: `${name}${pkg ? ` · ${pkg}` : ''}` }) : `${t('act.project_created_self')}${pkg ? ` · ${pkg}` : ''}`;
+    }
+    case 'project.status':
+      if (!d.to) break;
+      return `${withName && name ? `${name} · ` : ''}${d.project ?? ''}: ${t(`pr.status.${d.from}` as Key)} → ${t(`pr.status.${d.to}` as Key)}`;
+    case 'client.deleted':
+      return t('act.client_deleted', { name });
+    case 'project.deleted':
+      return t('act.project_deleted', { name: `${name}${d.project ? ` · ${d.project}` : ''}` });
     case 'note.added':
       return t('act.note');
     case 'task.done':

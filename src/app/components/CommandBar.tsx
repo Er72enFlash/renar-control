@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { FileUp, Keyboard, Languages, Plus, RefreshCw, SunMoon, UserRound, Workflow } from 'lucide-react';
+import { Building2, FileUp, FolderKanban, Keyboard, Languages, Plus, RefreshCw, SunMoon, UserRound, Workflow } from 'lucide-react';
 import { NAV } from './nav';
 import { useI18n } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { api } from '../lib/api';
-import type { AutomationsResponse, LeadRow } from '../../shared/types';
+import type { AutomationsResponse, ClientListRow, LeadRow, ProjectListRow } from '../../shared/types';
 import { useSyncMake } from '../pages/useSyncMake';
 
 export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onClose: () => void; onShortcuts: () => void }) {
@@ -18,6 +18,8 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
   const sync = useSyncMake();
   const auto = useQuery({ queryKey: ['automations'], queryFn: () => api.get<AutomationsResponse>('/automations'), enabled: open });
   const leads = useQuery({ queryKey: ['leads'], queryFn: () => api.get<LeadRow[]>('/leads'), enabled: open });
+  const clients = useQuery({ queryKey: ['clients'], queryFn: () => api.get<ClientListRow[]>('/clients'), enabled: open });
+  const projects = useQuery({ queryKey: ['projects'], queryFn: () => api.get<ProjectListRow[]>('/projects'), enabled: open });
 
   useEffect(() => {
     if (!open) setQ('');
@@ -56,6 +58,10 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
               <Plus aria-hidden />
               {t('k.new_lead')}
             </Command.Item>
+            <Command.Item value="new client yeni müşteri" onSelect={() => run(() => { navigate('/clients#new'); window.dispatchEvent(new HashChangeEvent('hashchange')); })}>
+              <Plus aria-hidden />
+              {t('k.new_client')}
+            </Command.Item>
             <Command.Item value="import csv aktar sheets" onSelect={() => run(() => { navigate('/leads#import'); window.dispatchEvent(new HashChangeEvent('hashchange')); })}>
               <FileUp aria-hidden />
               {t('k.import')}
@@ -85,6 +91,28 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
                   <UserRound aria-hidden />
                   <span className="ellipsis">{l.name}</span>
                   <span className="hint faint">{t(`ld.stage.${l.stage}`)}</span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {!!q.trim() && !!clients.data?.length && (
+            <Command.Group heading={t('k.clients')}>
+              {clients.data.map((c) => (
+                <Command.Item key={c.id} value={`client ${c.name} ${c.contact_name ?? ''} ${c.email ?? ''} ${c.id}`} onSelect={() => run(() => navigate(`/clients/${c.id}`))}>
+                  <Building2 aria-hidden />
+                  <span className="ellipsis">{c.name}</span>
+                  {c.contact_name && <span className="hint faint">{c.contact_name}</span>}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {!!q.trim() && !!projects.data?.length && (
+            <Command.Group heading={t('k.projects')}>
+              {projects.data.map((p) => (
+                <Command.Item key={p.id} value={`project ${p.client_name} ${p.name} ${p.id}`} onSelect={() => run(() => navigate(`/projects/${p.id}`))}>
+                  <FolderKanban aria-hidden />
+                  <span className="ellipsis">{p.client_name} · {p.name}</span>
+                  <span className="hint faint">{t(`pr.status.${p.status}`)}</span>
                 </Command.Item>
               ))}
             </Command.Group>

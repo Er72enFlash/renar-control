@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import { age, ago, dateTime, num, pct, shortDate, time, when } from '../lib/format';
 import { useI18n } from '../i18n';
 import { activityText } from '../lib/activity';
+import { daysUntil, isoToMs } from '../lib/clients';
 
 const DAY = 86_400_000;
 const TR = 3 * 3_600_000;
@@ -31,13 +32,13 @@ export default function Today() {
   const ratio = b?.limit && b.used != null ? b.used / b.limit : null;
   const loading = auto.isLoading || tasks.isLoading || today.isLoading;
   const siteDown = d?.site && !d.site.ok ? d.site.down : [];
-  const needsN = siteDown.length + failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length : 0);
+  const needsN = siteDown.length + failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
   const reply = d?.first_reply_hours;
 
   return (
     <Page title={t('t.title')}>
       <Panel flush>
-        <dl className="stats" style={{ ['--cols' as string]: 5 }} aria-label={t('t.health')}>
+        <dl className="stats" style={{ ['--cols' as string]: 6 }} aria-label={t('t.health')}>
           <div className="stat">
             <dt>{t('t.leads_week')}</dt>
             <dd className="num">{d ? num(locale, d.leads_7d) : '—'}</dd>
@@ -58,6 +59,11 @@ export default function Today() {
                 <Status tone={ratio >= 1 ? 'bad' : ratio >= 0.8 ? 'warn' : 'ok'}>{pct(locale, ratio)}</Status>
               </div>
             )}
+          </div>
+          <div className="stat">
+            <dt><Link href="/clients" className="plain">{t('t.projects')}</Link></dt>
+            <dd className="num">{d ? num(locale, d.projects_open) : '—'}</dd>
+            {d && <div className="note">{d.projects_due.length ? <Status tone={d.projects_due.some((p) => daysUntil(p.due_date!) < 0) ? 'bad' : 'warn'}>{t('t.projects_note', { n: d.projects_due.length })}</Status> : t('t.projects_none_due')}</div>}
           </div>
           <div className="stat">
             <dt><Link href="/website" className="plain">{t('t.site')}</Link></dt>
@@ -113,6 +119,18 @@ export default function Today() {
                     <span className="meta">{shortDate(locale, l.next_step_at!)}</span>
                   </Link>
                 ))}
+                {d?.projects_due.map((p) => {
+                  const late = daysUntil(p.due_date!) < 0;
+                  return (
+                    <Link key={`p${p.id}`} href={`/projects/${p.id}`} className="list-item">
+                      <Status tone={late ? 'bad' : 'warn'}>{late ? t('t.project_late') : t('t.project_due')}</Status>
+                      <span className="grow">
+                        <span className="title">{p.client_name}</span> <span className="sub">{p.name}</span>
+                      </span>
+                      <span className="meta">{shortDate(locale, isoToMs(p.due_date!))}</span>
+                    </Link>
+                  );
+                })}
                 {failed.map((r) => (
                   <Link key={r.id} href={`/automations/${r.scenario_id}`} className="list-item">
                     <Status tone="bad">{t('t.failed_run')}</Status>
@@ -123,7 +141,7 @@ export default function Today() {
                   </Link>
                 ))}
                 {due.map((x) => {
-                  const href = x.entity_type === 'lead' ? `/leads/${x.entity_id}` : x.entity_type === 'scenario' ? `/automations/${x.entity_id}` : null;
+                  const href = x.entity_type === 'lead' ? `/leads/${x.entity_id}` : x.entity_type === 'scenario' ? `/automations/${x.entity_id}` : x.entity_type === 'client' ? `/clients/${x.entity_id}` : x.entity_type === 'project' ? `/projects/${x.entity_id}` : null;
                   const inner = (
                     <>
                       <Status tone={x.due_at! < now ? 'bad' : 'warn'}>{x.due_at! < now ? t('nt.overdue') : t('t.task_due')}</Status>
@@ -159,7 +177,7 @@ export default function Today() {
               {activity.data.map((a) => (
                 <div key={a.id} className="feed-item">
                   <time>{when(locale, a.at, labels)}</time>
-                  {a.entity_type === 'lead' && a.entity_id ? <Link href={`/leads/${a.entity_id}`} style={{ color: 'var(--text)' }}>{activityText(a, t, locale)}</Link> : <span>{activityText(a, t, locale)}</span>}
+                  {a.entity_id && (a.entity_type === 'lead' || a.entity_type === 'client' || a.entity_type === 'project') ? <Link href={`/${a.entity_type === 'lead' ? 'leads' : a.entity_type === 'client' ? 'clients' : 'projects'}/${a.entity_id}`} style={{ color: 'var(--text)' }}>{activityText(a, t, locale)}</Link> : <span>{activityText(a, t, locale)}</span>}
                 </div>
               ))}
             </div>

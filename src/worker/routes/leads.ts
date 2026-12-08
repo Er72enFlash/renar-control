@@ -14,7 +14,7 @@ const STAGE_NAME: Record<Stage, string> = { new: 'New', contacted: 'Contacted', 
 app.get('/', async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT id, source, name, email, phone, company, website, instagram, language, interest, substr(message, 1, 300) AS message, stage, lost_reason,
-       next_step, next_step_at, call_at, first_reply_at, last_contact_at, sector, budget, problems, wants_call, package, has_business, demo, page, created_at, updated_at
+       next_step, next_step_at, call_at, first_reply_at, last_contact_at, sector, budget, problems, wants_call, package, has_business, demo, page, client_id, created_at, updated_at
      FROM leads ORDER BY created_at DESC LIMIT 2000`,
   ).all<LeadRow>();
   return c.json(rows.results);

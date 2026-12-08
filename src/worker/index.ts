@@ -8,6 +8,7 @@ import { syncMake } from './make';
 import automations from './routes/automations';
 import hooks from './routes/hooks';
 import leads from './routes/leads';
+import { clients, projects } from './routes/clients';
 import website from './routes/website';
 import { refreshSiteData, runSiteChecks } from './site';
 import today from './routes/today';
@@ -114,6 +115,8 @@ api.get('/search', async (c) => {
 
 api.route('/automations', automations);
 api.route('/leads', leads);
+api.route('/clients', clients);
+api.route('/projects', projects);
 api.route('/today', today);
 api.route('/website', website);
 api.route('/settings', settings);

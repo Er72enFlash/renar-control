@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { Building2, Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
 import type { ActivityRow, LeadRow } from '../../shared/types';
 import { INTERESTS, STAGES, type Stage } from '../../shared/leads';
 import { Page } from '../components/Shell';
 import { Confirm, Empty, LoadError, Panel, SkeletonRows, StageGlyph, Status, useToast } from '../components/ui';
 import { NotesTasks } from '../components/NotesTasks';
 import { LostDialog } from '../components/LeadDialogs';
+import { NewClientDialog } from '../components/ClientDialogs';
 import { ApiError, api } from '../lib/api';
 import { dateTime, when } from '../lib/format';
 import { fromLocalInput, interestKey, sourceKey, stageKey, stageStep, toLocalInput, usePatchLead, whatsappUrl } from '../lib/leads';
@@ -32,6 +33,7 @@ export default function LeadDetail({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [lostOpen, setLostOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
+  const [convert, setConvert] = useState(false);
   const [how, setHow] = useState<(typeof HOW)[number]>('email');
   const [next, setNext] = useState({ step: '', at: '' });
   const [call, setCall] = useState('');
@@ -89,7 +91,14 @@ export default function LeadDetail({ id }: { id: string }) {
   const setStage = (s: Stage) => {
     if (s === l.stage) return;
     if (s === 'lost') setLostOpen(true);
-    else save({ stage: s }, t('ld.moved', { stage: t(stageKey(s)) }));
+    else
+      patch.mutate({ stage: s }, {
+        onSuccess: () => {
+          toast('ok', t('ld.moved', { stage: t(stageKey(s)) }));
+          if (s === 'won' && !l.client_id) setConvert(true); // won → offer to start the client + project right away
+        },
+        onError: onErr,
+      });
   };
   const wa = whatsappUrl(l.phone);
   const mailto = l.email ? `mailto:${l.email}` : null;
@@ -140,9 +149,16 @@ export default function LeadDetail({ id }: { id: string }) {
       title={l.name}
       crumbs={crumbs}
       actions={
-        <button className="btn btn-ghost" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
-          {t('c.edit')}
-        </button>
+        <>
+          <button className="btn btn-ghost" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
+            {t('c.edit')}
+          </button>
+          {l.client_id ? (
+            <Link href={`/clients/${l.client_id}`} className="btn"><Building2 aria-hidden />{t('cl.open_client')}</Link>
+          ) : (
+            l.stage !== 'lost' && <button className={`btn ${l.stage === 'won' ? 'btn-primary' : ''}`} onClick={() => setConvert(true)}><Building2 aria-hidden /><span className="desktop-only">{t('cl.make_client')}</span></button>
+          )}
+        </>
       }
     >
       <div className="stepper" role="group" aria-label={t('ld.col.stage')}>
@@ -155,6 +171,14 @@ export default function LeadDetail({ id }: { id: string }) {
       </div>
       {l.stage === 'lost' && l.lost_reason && (
         <div className="banner bad"><span className="grow"><b>{t('ld.stage.lost')}:</b> {l.lost_reason}</span></div>
+      )}
+
+      {l.stage === 'won' && !l.client_id && (
+        <div className="banner ok">
+          <Building2 aria-hidden />
+          <span className="grow">{t('cl.won_banner')}</span>
+          <button className="btn btn-sm btn-primary" onClick={() => setConvert(true)}>{t('cl.make_client')}</button>
+        </div>
       )}
 
       <div className="mobile-block">{reply}</div>
@@ -237,6 +261,7 @@ export default function LeadDetail({ id }: { id: string }) {
         </div>
       </div>
 
+      <NewClientDialog open={convert} onClose={() => setConvert(false)} lead={l} />
       <LostDialog open={lostOpen} busy={patch.isPending} onClose={() => setLostOpen(false)} onConfirm={(reason) => { setLostOpen(false); save({ stage: 'lost', lost_reason: reason || null }, t('ld.moved', { stage: t('ld.stage.lost') })); }} />
       <Confirm open={delOpen} danger title={t('ld.delete_title', { name: l.name })} body={t('ld.delete_body')} confirmLabel={t('c.delete')} busy={del.isPending} onConfirm={() => del.mutate()} onClose={() => setDelOpen(false)} />
     </Page>

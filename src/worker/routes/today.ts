@@ -2,6 +2,7 @@
 import { Hono } from 'hono';
 import type { TodayResponse } from '../../shared/types';
 import { now } from '../lib';
+import { addDays, istanbulToday } from '../../shared/clients';
 import { siteStatus } from './website';
 import type { Analytics } from '../../shared/types';
 
@@ -17,7 +18,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayResponse, 'site' | 'visitors'>> {
   const eod = endOfIstanbulDay(t);
-  const [counts, replies, waiting, calls, followups] = await db.batch([
+  const [counts, replies, waiting, calls, followups, due, open] = await db.batch([
     db.prepare(
       `SELECT COALESCE(SUM(created_at >= ?1), 0) AS n7, COALESCE(SUM(created_at >= ?1 AND source = 'demo'), 0) AS d7, COALESCE(SUM(created_at < ?1), 0) AS p7
        FROM leads WHERE created_at >= ?2`,
@@ -35,6 +36,11 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
        WHERE next_step_at IS NOT NULL AND next_step_at <= ? AND stage IN ('new', 'contacted', 'call', 'proposal')
        ORDER BY next_step_at LIMIT 30`,
     ).bind(eod),
+    db.prepare(
+      `SELECT p.id, p.name, c.name AS client_name, p.due_date, p.status FROM projects p JOIN clients c ON c.id = p.client_id
+       WHERE p.status IN ('onboarding', 'in_progress', 'review') AND p.due_date IS NOT NULL AND p.due_date <= ? ORDER BY p.due_date LIMIT 20`,
+    ).bind(addDays(istanbulToday(t), 3)),
+    db.prepare(`SELECT COUNT(*) AS n FROM projects WHERE status IN ('onboarding', 'in_progress', 'review')`),
   ]);
   const cnt = counts.results[0] as { n7: number; d7: number; p7: number };
   const ms = (replies.results as Array<{ ms: number }>).map((r) => r.ms);
@@ -48,6 +54,8 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
     waiting: waiting.results as TodayResponse['waiting'],
     calls: calls.results as TodayResponse['calls'],
     followups: followups.results as TodayResponse['followups'],
+    projects_due: due.results as TodayResponse['projects_due'],
+    projects_open: (open.results[0] as { n: number }).n,
   };
 }
 

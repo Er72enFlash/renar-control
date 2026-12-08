@@ -3,6 +3,7 @@ import type { UsageDay } from '../shared/types';
 import { getSetting, now } from './lib';
 import { computeBudget, loadConnection } from './routes/automations';
 import { endOfIstanbulDay, todayData } from './routes/today';
+import { istanbulToday } from '../shared/clients';
 
 const DAY = 86_400_000;
 const TZ = 'Europe/Istanbul';
@@ -22,6 +23,7 @@ const COPY = {
     waiting_row: 'Yanıt bekliyor',
     followup_row: 'Takip',
     task_row: 'Görev',
+    project_row: 'Proje teslimi',
     failed_row: 'Hatalı çalışma',
     new_24h: 'Son 24 saatte yeni aday',
     leads_7d: 'Bu hafta aday',
@@ -50,6 +52,7 @@ const COPY = {
     waiting_row: 'Waiting for reply',
     followup_row: 'Follow up',
     task_row: 'Task',
+    project_row: 'Project due',
     failed_row: 'Failed run',
     new_24h: 'New leads, last 24 h',
     leads_7d: 'Leads this week',
@@ -114,6 +117,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
       href: `${appUrl}/leads/${l.id}`,
     })),
     ...today.followups.map<Row>((l) => ({ tag: L.followup_row, tone: l.next_step_at! < t ? 'bad' : 'warn', text: `${l.name}${l.next_step ? ` · ${l.next_step}` : ''}`, meta: fShort.format(l.next_step_at!), href: `${appUrl}/leads/${l.id}` })),
+    ...today.projects_due.map<Row>((p) => ({ tag: L.project_row, tone: p.due_date! < istanbulToday(t) ? 'bad' : 'warn', text: `${p.client_name} · ${p.name}`, meta: fShort.format(Date.parse(`${p.due_date}T12:00:00Z`)), href: `${appUrl}/projects/${p.id}` })),
     ...tasks.results.map<Row>((x) => ({ tag: L.task_row, tone: x.due_at < t ? 'bad' : 'warn', text: x.title, meta: fShort.format(x.due_at) })),
     ...failed.results.map<Row>((f) => ({ tag: L.failed_row, tone: 'bad', text: f.name, meta: `× ${f.n}`, href: `${appUrl}/automations` })),
   ];

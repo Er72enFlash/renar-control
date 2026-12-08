@@ -1,6 +1,7 @@
 // Shapes shared by the Worker API and the app.
 
 import type { Interest, Source, Stage } from './leads';
+import type { Package, ProjectStatus } from './clients';
 export type RunStatus = 'success' | 'warning' | 'error';
 export type ConnectionStatus = 'not_connected' | 'ok' | 'error';
 
@@ -177,8 +178,70 @@ export interface LeadRow {
   has_business: string | null;
   demo: string | null;
   page: string | null;
+  client_id?: string | null;
   created_at: number;
   updated_at: number;
+}
+
+// ---------- clients and projects ----------
+
+export interface ClientRow {
+  id: string;
+  name: string;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  instagram: string | null;
+  website: string | null;
+  language: 'tr' | 'en';
+  lead_id: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface ClientListRow extends ClientRow {
+  projects: number;
+  open_projects: number;
+  next_due: string | null; // earliest due date of an open project
+}
+
+export interface ProjectRow {
+  id: string;
+  client_id: string;
+  name: string;
+  package: Package;
+  status: ProjectStatus;
+  start_date: string | null; // YYYY-MM-DD
+  due_date: string | null;
+  handed_over_at: number | null;
+  handover_notes: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface ProjectListRow extends ProjectRow {
+  client_name: string;
+  done: number;
+  total: number;
+}
+
+export interface ChecklistItem {
+  id: string;
+  project_id: string;
+  label: string;
+  position: number;
+  done_at: number | null;
+}
+
+export interface ClientDetail {
+  client: ClientRow;
+  projects: ProjectListRow[];
+  lead: Pick<LeadRow, 'id' | 'name' | 'stage' | 'created_at'> | null;
+}
+
+export interface ProjectDetail {
+  project: ProjectListRow;
+  checklist: ChecklistItem[];
 }
 
 export interface ImportResult {
@@ -201,6 +264,8 @@ export interface TodayResponse {
   followups: Array<Pick<LeadRow, 'id' | 'name' | 'next_step' | 'next_step_at' | 'stage'>>;
   site: { ok: boolean; down: string[]; checked_at: number; uptime_7d: number | null } | null; // null = never checked
   visitors: { last_7d: number; prev_7d: number | null } | null;                             // null = analytics not connected
+  projects_due: Array<Pick<ProjectListRow, 'id' | 'name' | 'client_name' | 'due_date' | 'status'>>; // open projects due within 3 days or late
+  projects_open: number;
 }
 
 // ---------- website ----------
