@@ -1,6 +1,8 @@
-// The 08:30 email. Make fetches {subject, html, text} from /hooks/digest and sends it with Gmail.
-import type { UsageDay } from '../shared/types';
-import { getSetting, now } from './lib';
+// The 08:30 email. The Worker sends it itself (cron) to the alert address.
+// /hooks/digest still serves {subject, html, text} for anything that wants to fetch it.
+import type { DigestSettings, UsageDay } from '../shared/types';
+import { getSetting, log, now, setConnection, setSetting } from './lib';
+import { APP_URL, alertAddress, canSendEmail, sendMail } from './email';
 import { computeBudget, loadConnection } from './routes/automations';
 import { contentRhythm, endOfIstanbulDay, todayData } from './routes/today';
 import { istanbulToday } from '../shared/clients';
@@ -171,4 +173,48 @@ ${section(L.h_numbers, `<table role="presentation" style="width:100%;border-coll
   ].join('\n');
 
   return { subject, html, text };
+}
+
+export const DIGEST_DEFAULT: DigestSettings = { enabled: true, lang: 'tr' };
+
+export async function digestSettings(db: D1Database): Promise<DigestSettings> {
+  return { ...DIGEST_DEFAULT, ...((await getSetting<Partial<DigestSettings>>(db, 'digest')) ?? {}) };
+}
+
+/** İstanbul wall-clock hour and minute (the city has no DST, UTC+3 all year). */
+function istanbulClock(t: number) {
+  const d = new Date(t + 3 * 3_600_000);
+  return { h: d.getUTCHours(), m: d.getUTCMinutes() };
+}
+
+/**
+ * Send the morning email once a day, at the first cron tick between 08:30 and 09:00 İstanbul.
+ * `force` sends now (Settings → "Send it now"), and does not mark the day as done.
+ */
+export async function sendDigest(env: Env, db: D1Database, opts: { force?: boolean; t?: number } = {}): Promise<{ sent: boolean; reason?: string; to?: string }> {
+  const t = opts.t ?? now();
+  const cfg = await digestSettings(db);
+  if (!opts.force) {
+    if (!cfg.enabled) return { sent: false, reason: 'off' };
+    const { h, m } = istanbulClock(t);
+    if (h !== 8 || m < 30) return { sent: false, reason: 'not_time' };
+    if ((await getSetting<string>(db, 'digest_sent_on')) === istanbulToday(t)) return { sent: false, reason: 'already_sent' };
+  }
+  const to = await alertAddress(env, db);
+  if (!to) return { sent: false, reason: 'no_address' };
+  if (!canSendEmail(env)) return { sent: false, reason: 'no_binding' };
+  // Mark first so a slow send can never go out twice.
+  if (!opts.force) await setSetting(db, 'digest_sent_on', istanbulToday(t));
+  try {
+    const mail = await buildDigest(env, APP_URL, cfg.lang);
+    await sendMail(env, to, mail);
+    await setSetting(db, 'digest_last', istanbulToday(t));
+    await setConnection(db, 'email', { status: 'ok' });
+    return { sent: true, to };
+  } catch (e) {
+    const err = (e as Error).message;
+    log('error', 'digest_not_sent', { err });
+    await setConnection(db, 'email', { status: 'error', error: err });
+    throw e;
+  }
 }

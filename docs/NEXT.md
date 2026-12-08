@@ -12,12 +12,17 @@
 - Make sync is OK: 12 scenarios, runs and daily usage are in D1.
 - Make changes approved by Eren and already made:
   - "Renar Demo" (8855821): each form route ends with GetRecord `renar_control` → CreateJSON → POST `/hooks/lead`, signed.
-  - "Renar Control · Günlük özet" (9040333): runs daily at 08:30 İstanbul and sends the summary to renar1studio@gmail.com.
-  - Both do nothing until the `renar_control` record exists.
+  - "Renar Control · Günlük özet" (9040333): turned off on 8 Dec. The Worker sends the 08:30 email itself now.
+  - Renar Demo's lead modules do nothing until the `renar_control` record exists.
+- Alerts go by email (Eren asked for it on 8 Dec, instead of Telegram):
+  - `send_email` binding `EMAIL`, from alerts@renarstudio.com. Email Routing is already on for renarstudio.com.
+  - Address: D1 setting `alert_email` = erenyasar787@gmail.com (falls back to `OWNER_EMAIL`). Changeable in Settings.
+  - Cloudflare only delivers to verified destination addresses (SETUP Step 5).
+  - Telegram still works if `TELEGRAM_BOT_TOKEN` is ever set; its box is hidden until then.
 
 ## Eren's manual steps left (guide one at a time, see SETUP.md)
 
-1. Step 5: Telegram bot.
+1. Step 5: verify erenyasar787@gmail.com in Email Routing → Destination addresses, then "Send test email".
 2. Step 6a: Access Bypass app for path `hooks/`.
 3. Step 6b: `WEBHOOK_SECRET` and `CALCOM_WEBHOOK_SECRET`.
 4. Step 8a: add the `renar_control` record in the Make data store "Renar · site guard" (value = `WEBHOOK_SECRET`).
@@ -26,8 +31,8 @@
 
 After that, test end to end:
 
-- Fill in a real contact form, then check that it shows in Adaylar and that Telegram pings.
-- In Make, use "Run once" on Günlük özet and check that the email arrives.
+- Fill in a real contact form, then check that it shows in Adaylar and that an alert email arrives.
+- Settings → "Şimdi gönder" and check that the morning email arrives (and not in Spam).
 
 ## Still to confirm
 
@@ -38,7 +43,7 @@ After that, test end to end:
 ## Built on 8 Dec (pushed, not yet seen live)
 
 - **Website page:**
-  - Uptime check every 5 minutes, with a Telegram alert after 2 failed checks and again when the site is back.
+  - Uptime check every 5 minutes, with an alert after 2 failed checks and again when the site is back.
   - Visitors from Cloudflare Web Analytics (needs `CF_API_TOKEN`, SETUP step 9).
   - Latest commits and their Workers Builds result (needs `GITHUB_TOKEN`, step 10).
   - The analytics GraphQL query is not yet tested against the live API. Errors show on the page.

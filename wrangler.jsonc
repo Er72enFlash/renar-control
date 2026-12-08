@@ -25,6 +25,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Alerts and the 08:30 email. Sends from alerts@renarstudio.com through Email Routing;
+  // the address it sends to must be a verified destination address there.
+  "send_email": [{ "name": "EMAIL" }],
   "triggers": {
     // Every 5 min: pull Make (no Make operations used), check alerts.
     "crons": ["*/5 * * * *"]

@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { fromMakePush, validEmail, type LeadInput } from '../../shared/leads';
 import { log, logActivity, now, safeEqual, secret, setConnection } from '../lib';
 import { addLead } from '../leads';
-import { esc, fireAlert } from '../telegram';
+import { esc, fireAlert } from '../alerts';
 import { buildDigest } from '../digest';
 
 const MAX = 64 * 1024;

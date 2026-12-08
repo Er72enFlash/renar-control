@@ -35,6 +35,12 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
     case 'lead.import':
       if (typeof d.n !== 'number') break;
       return t('act.import', { n: d.n, sheet: t(d.kind === 'enquiries' ? 'im.kind.enquiries' : 'im.kind.demo_leads') });
+    case 'settings.email':
+      if (typeof d.to !== 'string') break;
+      return t('st.email_saved', { to: d.to });
+    case 'settings.digest':
+      if (typeof d.enabled !== 'boolean') break;
+      return d.enabled ? t('act.digest_on') : t('act.digest_off');
     case 'client.created':
       return withName ? t('act.client_created', { name }) : t('act.client_created_self');
     case 'lead.client':

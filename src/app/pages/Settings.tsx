@@ -18,7 +18,7 @@ const SECRET_FOR: Record<string, string> = {
   github: 'GITHUB_TOKEN',
   instagram: 'INSTAGRAM_TOKEN',
 };
-const ORDER = ['make', 'telegram', 'make_webhook', 'calcom', 'cf_analytics', 'github', 'instagram'];
+const ORDER = ['make', 'email', 'make_webhook', 'calcom', 'cf_analytics', 'github', 'instagram'];
 
 export default function Settings() {
   const { t, locale } = useI18n();
@@ -46,8 +46,27 @@ export default function Settings() {
   });
   const test = useMutation({ mutationFn: () => api.post('/settings/telegram/test'), onSuccess: () => toast('ok', t('st.telegram_sent')), onError: onErr });
 
+  const [emailTo, setEmailTo] = useState<string | null>(null);
+  const saveEmail = useMutation({
+    mutationFn: (to: string) => api.put<{ to: string }>('/settings/email', { to }),
+    onSuccess: (r) => { setEmailTo(null); toast('ok', t('st.email_saved', { to: r.to })); refresh(); },
+    onError: onErr,
+  });
+  const testEmail = useMutation({
+    mutationFn: () => api.post<{ to: string }>('/settings/email/test'),
+    onSuccess: (r) => { toast('ok', t('st.email_sent', { to: r.to })); refresh(); },
+    onError: (e) => { onErr(e); refresh(); },
+  });
+  const digest = useMutation({ mutationFn: (v: { enabled?: boolean; lang?: 'tr' | 'en' }) => api.put('/settings/digest', v), onSuccess: refresh, onError: onErr });
+  const sendDigest = useMutation({
+    mutationFn: () => api.post<{ to: string }>('/settings/digest/send'),
+    onSuccess: (r) => { toast('ok', t('st.digest_sent', { to: r.to })); refresh(); },
+    onError: (e) => { onErr(e); refresh(); },
+  });
+
   const d = q.data;
-  const conns = d ? ORDER.map((id) => d.connections.find((c) => c.id === id) ?? ({ id, status: 'not_connected', last_sync_at: null, last_ok_at: null, last_error: null, meta: null } as Connection)) : [];
+  const order = d?.secrets.TELEGRAM_BOT_TOKEN ? [...ORDER.slice(0, 2), 'telegram', ...ORDER.slice(2)] : ORDER;
+  const conns = d ? order.map((id) => d.connections.find((c) => c.id === id) ?? ({ id, status: 'not_connected', last_sync_at: null, last_ok_at: null, last_error: null, meta: null } as Connection)) : [];
 
   const connCols: Column<Connection>[] = [
     { key: 'svc', header: t('st.col.service'), cell: (c) => <span className="primary">{t(`st.conn.${c.id}` as Key)}</span> },
@@ -64,6 +83,7 @@ export default function Settings() {
       header: t('st.col.needs'),
       label: t('st.col.needs'),
       cell: (c) => {
+        if (c.id === 'email') return <span className="muted">{t('st.need.email')}</span>;
         const set = d?.secrets[SECRET_FOR[c.id]];
         return (
           <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -78,6 +98,10 @@ export default function Settings() {
   const ruleLabel = (r: AlertRule) => (r.id === 'ops_80' ? t('st.rule.ops_80', { pct: Math.round((r.threshold ?? 0.8) * 100) }) : t(`st.rule.${r.id}` as Key));
   const budget = auto.data?.budget;
   const tgToken = d?.secrets.TELEGRAM_BOT_TOKEN;
+  const em = d?.email;
+  const emailConn = d?.connections.find((c) => c.id === 'email');
+  const emailValue = emailTo ?? em?.to ?? '';
+  const emailDirty = emailTo != null && emailTo.trim().toLowerCase() !== (em?.to ?? '');
 
   return (
     <Page title={t('st.title')}>
@@ -88,24 +112,59 @@ export default function Settings() {
       </Panel>
 
       <div className="grid-2">
-        <Panel title={t('st.telegram')}>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {d?.telegram.chat_id ? (
-              <Status tone="ok">{t('st.telegram_chat', { name: d.telegram.chat_title ?? '' })}</Status>
+        <Panel title={t('st.email')} flush>
+          <div style={{ display: 'grid', gap: 14, padding: 14 }}>
+            {!em ? (
+              <p className="muted">…</p>
+            ) : !em.binding ? (
+              <Status tone="warn">{t('st.email_no_binding')}</Status>
+            ) : !em.to ? (
+              <p className="muted">{t('st.email_none')}</p>
+            ) : emailConn?.status === 'error' ? (
+              <Status tone="bad">{t('st.email_error', { error: emailConn.last_error ?? '—' })}</Status>
+            ) : emailConn?.status === 'ok' ? (
+              <Status tone="ok">{t('st.email_ok', { to: em.to })}</Status>
             ) : (
-              <p className="muted">{tgToken ? t('st.telegram_steps') : t('st.telegram_no_token')}</p>
+              <Status tone="idle">{t('st.email_untested', { to: em.to })}</Status>
             )}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button className={`btn ${d?.telegram.chat_id ? '' : 'btn-primary'}`} disabled={!tgToken} onClick={() => find.mutate()} aria-busy={find.isPending}>
-                {t('st.telegram_find')}
-              </button>
-              <button className="btn" disabled={!d?.telegram.chat_id} onClick={() => test.mutate()} aria-busy={test.isPending}>
-                {t('st.telegram_test')}
+            <form
+              className="field"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (emailDirty) saveEmail.mutate(emailValue.trim());
+              }}
+            >
+              <label htmlFor="st-email">{t('st.email_to')}</label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <input id="st-email" className="input" type="email" required autoComplete="email" value={emailValue} onChange={(e) => setEmailTo(e.target.value)} style={{ flex: '1 1 220px', minWidth: 0 }} />
+                <button className="btn" disabled={!emailDirty} aria-busy={saveEmail.isPending}>{t('c.save')}</button>
+              </div>
+              <span className="hint">{t('st.email_hint')}</span>
+            </form>
+            <div>
+              <button className={`btn ${emailConn?.status === 'ok' ? '' : 'btn-primary'}`} disabled={!em?.to || !em.binding || emailDirty} onClick={() => testEmail.mutate()} aria-busy={testEmail.isPending}>
+                {t('st.email_test')}
               </button>
             </div>
           </div>
+          <div className="check-row" style={{ borderTop: '1px solid var(--line)' }}>
+            <span className="grow">
+              <span style={{ display: 'block' }}>{t('st.digest')}</span>
+              <span className="hint">{em?.digest_sent_on ? t('st.digest_last', { date: em.digest_sent_on.split('-').reverse().join('.') }) : t('st.digest_never')}</span>
+            </span>
+            <select className="select" style={{ width: 72, height: 28 }} value={em?.digest.lang ?? 'tr'} onChange={(e) => digest.mutate({ lang: e.target.value as 'tr' | 'en' })} aria-label={t('st.digest_lang')}>
+              <option value="tr">TR</option>
+              <option value="en">EN</option>
+            </select>
+            <Switch checked={!!em?.digest.enabled} label={t('st.digest')} onChange={(v) => digest.mutate({ enabled: v })} />
+          </div>
+          <div className="panel-sect" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button className="btn" disabled={!em?.to || !em.binding} onClick={() => sendDigest.mutate()} aria-busy={sendDigest.isPending}>{t('st.digest_send')}</button>
+            <span className="hint">{t('st.digest_hint')}</span>
+          </div>
         </Panel>
 
+        <div style={{ display: 'grid', gap: 20, alignContent: 'start' }}>
         <Panel title={t('st.limit')}>
           <form
             style={{ display: 'grid', gap: 10 }}
@@ -134,6 +193,26 @@ export default function Settings() {
             </div>
           </form>
         </Panel>
+        {tgToken && (
+          <Panel title={t('st.telegram')}>
+            <div style={{ display: 'grid', gap: 12 }}>
+              {d?.telegram.chat_id ? (
+                <Status tone="ok">{t('st.telegram_chat', { name: d.telegram.chat_title ?? '' })}</Status>
+              ) : (
+                <p className="muted">{tgToken ? t('st.telegram_steps') : t('st.telegram_no_token')}</p>
+              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className={`btn ${d?.telegram.chat_id ? '' : 'btn-primary'}`} disabled={!tgToken} onClick={() => find.mutate()} aria-busy={find.isPending}>
+                  {t('st.telegram_find')}
+                </button>
+                <button className="btn" disabled={!d?.telegram.chat_id} onClick={() => test.mutate()} aria-busy={test.isPending}>
+                  {t('st.telegram_test')}
+                </button>
+              </div>
+            </div>
+          </Panel>
+        )}
+        </div>
       </div>
 
       <div className="grid-2">

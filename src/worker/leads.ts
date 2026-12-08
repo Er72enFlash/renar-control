@@ -1,7 +1,7 @@
 // Creating leads from every source, with de-duplication and the new-lead alert.
 import type { LeadInput } from '../shared/leads';
 import { logActivity, newId, now, truncate } from './lib';
-import { esc, fireAlert } from './telegram';
+import { esc, fireAlert } from './alerts';
 
 /** The same person submitting the same form within 3 minutes is one lead (sheet row + live push). */
 const SAME_WINDOW = 3 * 60_000;

@@ -72,17 +72,23 @@ Go to **Workers & Pages → renar-control → Settings → Variables and Secrets
 
 **Check:** in Renar Control, open **Otomasyonlar** (Automations) and press **R** (or click *Şimdi eşitle*). Your 11 scenarios and the credit budget appear. After that, it refreshes every 5 minutes by itself.
 
-## Step 5. Telegram alerts
+## Step 5. Email alerts (to erenyasar787@gmail.com)
 
-1. In Telegram, search for **@BotFather** and open it.
-2. Send `/newbot`.
-3. Name: `Renar Control`. Username: anything that ends in `bot`, for example `renar_control_bot`.
-4. BotFather replies with a token. Copy it.
-5. In Cloudflare, add a Secret named `TELEGRAM_BOT_TOKEN` with that token. Click **Deploy**.
-6. Back in Telegram, open your new bot and press **Start**.
-7. In Renar Control, open **Ayarlar** (Settings). Click **Sohbetimi bul** (Find my chat), then **Deneme uyarısı gönder** (Send test alert).
+Alerts (new lead, call booked, Make run failed, site down, Make credits running low) and the 08:30 morning email come from **alerts@renarstudio.com**. Cloudflare sends them for free. Cloudflare only sends to an address you have confirmed once:
 
-**Check:** your phone gets a message: "Renar Control — Test alert."
+1. Open dash.cloudflare.com and click **renarstudio.com**.
+2. In the left menu, click **Email** → **Email Routing**.
+3. Open the **Destination addresses** tab.
+4. If **erenyasar787@gmail.com** is listed as **Verified**, skip to step 7.
+5. Otherwise click **Add destination address**, type `erenyasar787@gmail.com`, click **Save**.
+6. Open Gmail. Find the email from Cloudflare ("Verify your email address") and click **Verify email address**.
+7. In Renar Control, open **Ayarlar** (Settings). In the **E-posta uyarıları** box, click **Deneme e-postası gönder** (Send test email).
+
+**Check:** within a minute Gmail gets "Test alert" from Renar Control. If it is not in the inbox, look in **Spam** and click **Not spam** once.
+
+To send alerts somewhere else later: Settings → E-posta uyarıları → type the new address → **Kaydet**. That address must also be verified (steps 2–6).
+
+Telegram is no longer needed. If you ever add a `TELEGRAM_BOT_TOKEN` Secret, a Telegram box appears in Settings and alerts go to both.
 
 ---
 
@@ -126,9 +132,9 @@ New leads and bookings come in through `control.renarstudio.com/hooks/…`. That
 You approved these Make changes on 7 Dec 2026. Claude has already made them:
 
 - **Renar Demo:** at the end of each form route (real-estate demo, dental demo, contact form) there are 3 new modules. They read your key, build the lead, and send it, signed, to `control.renarstudio.com/hooks/lead`. They run **after** the website already got its answer, so the forms stay just as fast. If Renar Control is down, the error is ignored and the form still works.
-- **New scenario "Renar Control · Günlük özet":** every day at 08:30 (İstanbul) it fetches your summary and emails it to **renar1studio@gmail.com** with your Gmail connection.
+- **The 08:30 morning email** is now sent by Renar Control itself, to the same address as alerts (Step 5). It uses no Make credits. The old Make scenario "Renar Control · Günlük özet" has been turned off. Change the language or turn it off in Settings → E-posta uyarıları.
 
-Both do nothing until you add the key below.
+The lead modules do nothing until you add the key below.
 
 **8a. Put the first password into Make (one time)**
 
@@ -139,16 +145,14 @@ Both do nothing until you add the key below.
 5. **Değer:** paste the first password (the same as `WEBHOOK_SECRET` in Cloudflare). Leave **Sayı** empty.
 6. Click **Save**.
 
-**Check:** fill in the contact form on renarstudio.com with your own email. Within a minute the lead shows in Renar Control → **Adaylar**, and Telegram pings you.
+**Check:** fill in the contact form on renarstudio.com with your own email. Within a minute the lead shows in Renar Control → **Adaylar**, and an alert email reaches your Gmail.
 
-**8b. Test the daily email now (optional)**
+**8b. Test the morning email now (optional)**
 
-1. In Make, open the scenario **Renar Control · Günlük özet**.
-2. Click **Run once**.
+1. In Renar Control, open **Ayarlar** (Settings).
+2. In the **E-posta uyarıları** box, click **Şimdi gönder** (Send it now).
 
-**Check:** an email "Bugün: …" arrives at renar1studio@gmail.com.
-
-To send it to a different address: open the scenario, click the Gmail module, change **To**, click **OK**, then **Save**.
+**Check:** an email "Bugün: …" arrives in your Gmail.
 
 ## Step 9. Website visitors (Cloudflare Web Analytics)
 

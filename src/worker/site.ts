@@ -1,5 +1,5 @@
 // Website watch: uptime checks every 5 minutes, Cloudflare Web Analytics, GitHub deploys.
-import { fireAlert, esc } from './telegram';
+import { fireAlert, esc } from './alerts';
 import { getSetting, log, now, secret, setConnection } from './lib';
 import type { Analytics, Deploy } from '../shared/types';
 

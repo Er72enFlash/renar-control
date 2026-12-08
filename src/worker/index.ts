@@ -5,6 +5,7 @@ import { checkAccess } from './auth';
 import { HttpError } from './http';
 import { log } from './lib';
 import { syncMake } from './make';
+import { sendDigest } from './digest';
 import automations from './routes/automations';
 import hooks from './routes/hooks';
 import leads from './routes/leads';
@@ -153,6 +154,7 @@ export default {
     log('info', 'cron', { cron: controller.cron });
     ctx.waitUntil(syncMake(env, env.DB));
     ctx.waitUntil(runSiteChecks(env, env.DB).catch((e) => log('error', 'site_checks', { error: (e as Error).message })));
+    ctx.waitUntil(sendDigest(env, env.DB, { t: controller.scheduledTime }).catch(() => {}));
     // Analytics + deploys: every 30 min (cached; the page can force a refresh).
     if (new Date(controller.scheduledTime).getUTCMinutes() % 30 < 5) {
       ctx.waitUntil(refreshSiteData(env, env.DB));

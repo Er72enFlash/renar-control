@@ -1,5 +1,5 @@
 // Make API: read scenarios, runs and usage. Reading never costs Make operations.
-import { fireAlert, esc } from './telegram';
+import { fireAlert, esc } from './alerts';
 import { log, logActivity, now, secret, setConnection, truncate } from './lib';
 
 const PAGE = 50;

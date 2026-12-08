@@ -141,6 +141,18 @@ export interface SettingsResponse {
   alerts: AlertRow[];
   secrets: Record<string, boolean>; // which secrets are set (never the values)
   telegram: { chat_id: string | null; chat_title: string | null };
+  email: {
+    to: string | null; // where alerts go
+    saved: boolean; // false = falling back to the Access login email
+    binding: boolean; // the Worker can send email
+    digest: DigestSettings;
+    digest_sent_on: string | null; // YYYY-MM-DD (İstanbul)
+  };
+}
+
+export interface DigestSettings {
+  enabled: boolean;
+  lang: 'tr' | 'en';
 }
 
 export interface MeResponse {

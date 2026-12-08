@@ -1,5 +1,5 @@
-// Telegram alerts. Bot token is a Secret; the chat id is found by the app and stored in D1.
-import { getSetting, log, now, secret, setConnection } from './lib';
+// Optional Telegram alerts (email is the main channel, see alerts.ts). Bot token is a Secret; the chat id is found by the app and stored in D1.
+import { getSetting, now, secret, setConnection } from './lib';
 
 interface TgChat { id: number; title?: string; first_name?: string; username?: string; type: string }
 
@@ -38,29 +38,9 @@ export async function sendTelegram(env: Env, db: D1Database, text: string): Prom
   await tg(token, 'sendMessage', { chat_id: cfg.chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true });
 }
 
-export function esc(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/**
- * Record an alert once per dedupe key, then try to deliver it.
- * Returns false when this alert was already fired before.
- */
-export async function fireAlert(env: Env, db: D1Database, rule: string, dedupeKey: string, message: string): Promise<boolean> {
-  const enabled = await db.prepare('SELECT enabled FROM alert_rules WHERE id = ?').bind(rule).first<{ enabled: number }>();
-  if (enabled && !enabled.enabled) return false;
-  const ins = await db
-    .prepare('INSERT OR IGNORE INTO alerts (rule, dedupe_key, fired_at, message) VALUES (?, ?, ?, ?)')
-    .bind(rule, dedupeKey, now(), message)
-    .run();
-  if (!ins.meta.changes) return false;
-  try {
-    await sendTelegram(env, db, message);
-    await db.prepare('UPDATE alerts SET delivered = 1 WHERE dedupe_key = ?').bind(dedupeKey).run();
-  } catch (e) {
-    const err = (e as Error).message;
-    log('warn', 'alert_not_delivered', { rule, err });
-    await db.prepare('UPDATE alerts SET deliver_error = ? WHERE dedupe_key = ?').bind(err, dedupeKey).run();
-  }
-  return true;
+/** Telegram is optional now: only used when the bot token and a chat are both set. */
+export async function telegramReady(env: Env, db: D1Database): Promise<boolean> {
+  if (!secret(env, 'TELEGRAM_BOT_TOKEN')) return false;
+  const cfg = await getSetting<{ chat_id: string }>(db, 'telegram');
+  return !!cfg?.chat_id;
 }
