@@ -1,4 +1,4 @@
-# Where we stopped (7 Dec 2026, evening)
+# Where we stopped (8 Dec 2026)
 
 ## Live and working
 
@@ -35,25 +35,40 @@ After that, test end to end:
 - Eren sometimes saw the old team name somewhere in Cloudflare. Login works, so it is harmless, but find out where it shows.
 - Eren added secrets to the renar-studio project by mistake and was told to delete only those 3. Check that he did.
 
-## Build next (Thursday)
+## Built on 8 Dec (pushed, not yet seen live)
 
-1. **Website page:**
-   - Uptime check every 5 minutes with an alert when the site is down.
-   - Cloudflare Web Analytics: visitors, top pages, referrers. Needs `CF_API_TOKEN`.
-   - Last renar-studio deploy, read only. Needs `GITHUB_TOKEN`.
-2. **Content page with Instagram:**
-   - Use the "Instagram API with Instagram Login". It needs a Professional account but no Facebook Page.
-   - Eren's account is not linked to Facebook. Find out first whether it is Professional.
-   - Eren makes a Meta developer app (guide him).
-   - The Worker refreshes the long-lived token itself (60-day tokens).
-   - Show followers, reach, profile visits and best posts.
-   - Add a content plan with reminders.
-3. **Clients & Projects:** won lead → client in one click; track deadlines and payments.
-4. **Today page:** fill the Site and Visitors stats with real data.
-5. **Before launch:**
-   - Phone testing at 390px.
+- **Website page:**
+  - Uptime check every 5 minutes, with a Telegram alert after 2 failed checks and again when the site is back.
+  - Visitors from Cloudflare Web Analytics (needs `CF_API_TOKEN`, SETUP step 9).
+  - Latest commits and their Workers Builds result (needs `GITHUB_TOKEN`, step 10).
+  - The analytics GraphQL query is not yet tested against the live API. Errors show on the page.
+- **Clients & Projects:**
+  - A lead's "Make client" button moves it to Won, creates the client and starts a project with the default checklist and the promised due date.
+  - Project page: status steps, checklist, dates, handover notes.
+  - Late projects, and projects due within 3 days, show on Today and in the morning email.
+- **Content:**
+  - Post pipeline (idea → posted) with a final-check list.
+  - 2-week calendar with one slot every 2 days.
+  - Instagram numbers (needs `INSTAGRAM_TOKEN`, step 11). The token renews itself weekly and is stored in D1 `cache.ig_token`.
+  - Today and the morning email flag a post day when nothing is ready.
+- No new D1 migration is needed: all of this uses tables from 0001.
+
+## Blocker to check first
+
+- No renar-control commit has a Workers Builds check run, so pushes may not deploy by themselves.
+- Ask Eren to open Workers & Pages → renar-control → **Deployments** and check whether the newest one is from today.
+- If it is not:
+  1. Open Settings → Build.
+  2. Check that the branch is `claude/pensive-newton-rsptlm`.
+  3. Click **Retry build** or **Deploy** on the latest commit.
+
+## Build next
+
+1. Check the new pages live. Then Eren adds `CF_API_TOKEN`, `GITHUB_TOKEN` and `INSTAGRAM_TOKEN` (steps 9 to 11).
+2. Polish after real data arrives: chart scale, empty states, phone layouts.
+3. Before launch:
    - owasp-security review.
    - DESIGN.md.
-   - Launch.
+   - Inbox and Reports pages, which are still placeholders.
 
 Goal (see CLAUDE.md): one workspace where Eren acts, not only looks. Every feature should save a step or a tab.

@@ -184,6 +184,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span>{t('sc.open')}</span><span><kbd>↵</kbd></span>
               <span>{t('sc.sync')}</span><span><kbd>R</kbd></span>
               <span>{t('sc.new')}</span><span><kbd>N</kbd></span>
+              <span>{t('sc.add_step')}</span><span><kbd>A</kbd></span>
               <span>{t('sc.search')}</span><span><kbd>/</kbd></span>
               <span>{t('sc.help')}</span><span><kbd>?</kbd></span>
             </div>

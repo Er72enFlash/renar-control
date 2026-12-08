@@ -248,7 +248,7 @@ export const tr: Record<keyof typeof en, string> = {
   'sc.rows': 'Tabloda gez',
   'sc.open': 'Seçili satırı aç',
   'sc.help': 'Bu liste',
-  'sc.sync': 'Şimdi eşitle (Otomasyonlar’da)',
+  'sc.sync': 'Şimdi eşitle ya da kontrol et (Otomasyonlar, Web sitesi)',
 
   'e.offline': 'Çevrimdışısın. Son veriler gösteriliyor.',
   'e.unauthorized': 'Oturumun bitti. Tekrar girmek için sayfayı yenile.',
@@ -382,7 +382,8 @@ export const tr: Record<keyof typeof en, string> = {
   'k.leads': 'Adaylar',
   'k.new_lead': 'Yeni aday',
   'k.import': 'CSV’den aday aktar',
-  'sc.new': 'Yeni aday (Adaylar’da)',
+  'sc.new': 'Yeni aday, müşteri ya da gönderi (o sayfada)',
+  'sc.add_step': 'Kontrol listesine adım ekle (projede)',
   'sc.search': 'Ara (Adaylar’da)',
   'act.lead_created': 'Yeni aday: {name}',
   'act.lead_created_self': 'Geldi',

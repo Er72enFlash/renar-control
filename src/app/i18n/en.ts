@@ -257,7 +257,7 @@ export const en = {
   'sc.rows': 'Move in a table',
   'sc.open': 'Open the selected row',
   'sc.help': 'This list',
-  'sc.sync': 'Sync now (on Automations)',
+  'sc.sync': 'Sync or check now (Automations, Website)',
 
   // auth / errors
   'e.offline': 'You are offline. Showing the last data.',
@@ -392,7 +392,8 @@ export const en = {
   'k.leads': 'Leads',
   'k.new_lead': 'New lead',
   'k.import': 'Import leads from CSV',
-  'sc.new': 'New lead (on Leads)',
+  'sc.new': 'New lead, client or post (on that page)',
+  'sc.add_step': 'Add a checklist step (on a project)',
   'sc.search': 'Search (on Leads)',
   'act.lead_created': 'New lead: {name}',
   'act.lead_created_self': 'Came in',
