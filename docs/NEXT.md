@@ -16,13 +16,13 @@
   - Renar Demo's lead modules do nothing until the `renar_control` record exists.
 - Alerts go by email (Eren asked for it on 8 Dec, instead of Telegram):
   - `send_email` binding `EMAIL`, from alerts@renarstudio.com. Email Routing is already on for renarstudio.com.
-  - Address: D1 setting `alert_email` = erenyasar787@gmail.com (falls back to `OWNER_EMAIL`). Changeable in Settings.
+  - Address: D1 setting `alert_email` = renar1studio@gmail.com (falls back to `OWNER_EMAIL`). Changeable in Settings.
   - Cloudflare only delivers to verified destination addresses (SETUP Step 5).
   - Telegram still works if `TELEGRAM_BOT_TOKEN` is ever set; its box is hidden until then.
 
 ## Eren's manual steps left (guide one at a time, see SETUP.md)
 
-1. Step 5: verify erenyasar787@gmail.com in Email Routing → Destination addresses, then "Send test email".
+1. Step 5: verify renar1studio@gmail.com in Email Routing → Destination addresses, then "Send test email".
 2. Step 6a: Access Bypass app for path `hooks/`.
 3. Step 6b: `WEBHOOK_SECRET` and `CALCOM_WEBHOOK_SECRET`.
 4. Step 8a: add the `renar_control` record in the Make data store "Renar · site guard" (value = `WEBHOOK_SECRET`).

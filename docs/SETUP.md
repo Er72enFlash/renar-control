@@ -72,15 +72,15 @@ Go to **Workers & Pages → renar-control → Settings → Variables and Secrets
 
 **Check:** in Renar Control, open **Otomasyonlar** (Automations) and press **R** (or click *Şimdi eşitle*). Your 11 scenarios and the credit budget appear. After that, it refreshes every 5 minutes by itself.
 
-## Step 5. Email alerts (to erenyasar787@gmail.com)
+## Step 5. Email alerts (to renar1studio@gmail.com)
 
 Alerts (new lead, call booked, Make run failed, site down, Make credits running low) and the 08:30 morning email come from **alerts@renarstudio.com**. Cloudflare sends them for free. Cloudflare only sends to an address you have confirmed once:
 
 1. Open dash.cloudflare.com and click **renarstudio.com**.
 2. In the left menu, click **Email** → **Email Routing**.
 3. Open the **Destination addresses** tab.
-4. If **erenyasar787@gmail.com** is listed as **Verified**, skip to step 7.
-5. Otherwise click **Add destination address**, type `erenyasar787@gmail.com`, click **Save**.
+4. If **renar1studio@gmail.com** is listed as **Verified**, skip to step 7.
+5. Otherwise click **Add destination address**, type `renar1studio@gmail.com`, click **Save**.
 6. Open Gmail. Find the email from Cloudflare ("Verify your email address") and click **Verify email address**.
 7. In Renar Control, open **Ayarlar** (Settings). In the **E-posta uyarıları** box, click **Deneme e-postası gönder** (Send test email).
 
