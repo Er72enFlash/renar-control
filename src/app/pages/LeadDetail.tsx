@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { Building2, FileText, Trash2 } from 'lucide-react';
 import type { ActivityRow, LeadRow } from '../../shared/types';
 import { INTERESTS, STAGES, type Stage } from '../../shared/leads';
 import { Page } from '../components/Shell';
@@ -9,13 +9,13 @@ import { Confirm, Empty, LoadError, Panel, SkeletonRows, StageGlyph, Status, use
 import { NotesTasks } from '../components/NotesTasks';
 import { LostDialog } from '../components/LeadDialogs';
 import { NewClientDialog } from '../components/ClientDialogs';
+import { ReplyBox } from '../components/ReplyBox';
+import { QuotesPanel, useNewQuote } from '../components/QuotesPanel';
 import { ApiError, api } from '../lib/api';
 import { dateTime, when } from '../lib/format';
-import { fromLocalInput, interestKey, sourceKey, stageKey, stageStep, toLocalInput, usePatchLead, whatsappUrl } from '../lib/leads';
+import { fromLocalInput, interestKey, sourceKey, stageKey, stageStep, toLocalInput, usePatchLead } from '../lib/leads';
 import { useI18n, type Key } from '../i18n';
 import { activityText } from '../lib/activity';
-
-const HOW = ['email', 'phone', 'whatsapp', 'other'] as const;
 
 function span(t: (k: Key, v?: Record<string, string | number>) => string, ms: number) {
   const h = ms / 3_600_000;
@@ -30,11 +30,11 @@ export default function LeadDetail({ id }: { id: string }) {
   const q = useQuery({ queryKey: ['lead', id], queryFn: () => api.get<LeadRow>(`/leads/${id}`) });
   const timeline = useQuery({ queryKey: ['activity', 'lead', id], queryFn: () => api.get<ActivityRow[]>(`/activity?entity_type=lead&entity_id=${encodeURIComponent(id)}&limit=100`) });
   const patch = usePatchLead(id);
+  const newQuote = useNewQuote();
   const [editing, setEditing] = useState(false);
   const [lostOpen, setLostOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [convert, setConvert] = useState(false);
-  const [how, setHow] = useState<(typeof HOW)[number]>('email');
   const [next, setNext] = useState({ step: '', at: '' });
   const [call, setCall] = useState('');
   const labels = { today: t('c.today'), yesterday: t('c.yesterday') };
@@ -49,17 +49,6 @@ export default function LeadDetail({ id }: { id: string }) {
   const onErr = (e: unknown) => toast('bad', (e as Error).message);
   const save = (p: Partial<LeadRow>, msg = t('c.saved')) => patch.mutate(p, { onSuccess: () => toast('ok', msg), onError: onErr });
 
-  const replied = useMutation({
-    mutationFn: () => api.post(`/leads/${id}/contacted`, { how }),
-    onSuccess: () => {
-      toast('ok', t('ld.replied_ok'));
-      qc.invalidateQueries({ queryKey: ['lead', id] });
-      qc.invalidateQueries({ queryKey: ['leads'] });
-      qc.invalidateQueries({ queryKey: ['activity'] });
-      qc.invalidateQueries({ queryKey: ['today'] });
-    },
-    onError: onErr,
-  });
   const del = useMutation({
     mutationFn: () => api.del(`/leads/${id}`),
     onSuccess: () => {
@@ -100,8 +89,6 @@ export default function LeadDetail({ id }: { id: string }) {
         onError: onErr,
       });
   };
-  const wa = whatsappUrl(l.phone);
-  const mailto = l.email ? `mailto:${l.email}` : null;
   const open = l.stage !== 'won' && l.stage !== 'lost';
   const now = Date.now();
 
@@ -126,23 +113,7 @@ export default function LeadDetail({ id }: { id: string }) {
     ['ld.f.last_contact', l.last_contact_at ? dateTime(locale, l.last_contact_at) : null],
   ];
 
-  const reply = (
-          <Panel title={t('ld.actions')}>
-            <div style={{ display: 'grid', gap: 12 }}>
-              <div className="actions-row">
-                {mailto && <a className="btn" href={mailto}><Mail aria-hidden />{t('ld.email_btn')}</a>}
-                {wa && <a className="btn" href={wa} target="_blank" rel="noreferrer noopener"><MessageCircle aria-hidden />{t('ld.whatsapp_btn')}</a>}
-                {l.phone && <a className="btn mobile-only" href={`tel:${l.phone.replace(/[^\d+]/g, '')}`}><Phone aria-hidden />{t('ld.call_btn')}</a>}
-              </div>
-              <form className="actions-row" onSubmit={(e) => { e.preventDefault(); replied.mutate(); }}>
-                <select className="select" style={{ width: 'auto', flex: 1 }} value={how} onChange={(e) => setHow(e.target.value as (typeof HOW)[number])} aria-label={t('ld.replied_by')}>
-                  {HOW.map((h) => <option key={h} value={h}>{t(`ld.how.${h}` as Key)}</option>)}
-                </select>
-                <button className={`btn ${l.stage === 'new' ? 'btn-primary' : ''}`} aria-busy={replied.isPending}>{t('ld.replied')}</button>
-              </form>
-            </div>
-          </Panel>
-  );
+  const reply = <ReplyBox l={l} />;
 
   return (
     <Page
@@ -150,6 +121,11 @@ export default function LeadDetail({ id }: { id: string }) {
       crumbs={crumbs}
       actions={
         <>
+          {l.stage !== 'lost' && (
+            <button className={`btn ${l.stage === 'call' ? 'btn-primary' : ''}`} onClick={() => newQuote.mutate({ lead_id: l.id })} aria-busy={newQuote.isPending} title={t('qt.make')}>
+              <FileText aria-hidden /><span className="desktop-only">{t('qt.make')}</span>
+            </button>
+          )}
           <button className="btn btn-ghost" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
             {t('c.edit')}
           </button>
@@ -253,6 +229,7 @@ export default function LeadDetail({ id }: { id: string }) {
             </form>
           </Panel>
 
+          <QuotesPanel leadId={id} />
           <NotesTasks type="lead" id={id} />
 
           <div>

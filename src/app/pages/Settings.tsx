@@ -8,6 +8,7 @@ import { api } from '../lib/api';
 import { ago, num, pct, when } from '../lib/format';
 import { useI18n, type Key } from '../i18n';
 import { activityText } from '../lib/activity';
+import { TemplatesPanel } from '../components/TemplatesPanel';
 
 const SECRET_FOR: Record<string, string> = {
   make: 'MAKE_API_TOKEN',
@@ -214,6 +215,8 @@ export default function Settings() {
         )}
         </div>
       </div>
+
+      <TemplatesPanel />
 
       <div className="grid-2">
         <Panel title={t('st.rules')} flush>

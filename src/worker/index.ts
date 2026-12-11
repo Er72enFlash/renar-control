@@ -14,6 +14,8 @@ import website from './routes/website';
 import { refreshSiteData, runSiteChecks } from './site';
 import { refreshInstagram } from './instagram';
 import content from './routes/content';
+import quotes from './routes/quotes';
+import templates from './routes/templates';
 import today from './routes/today';
 import records from './routes/records';
 import settings from './routes/settings';
@@ -123,6 +125,8 @@ api.route('/projects', projects);
 api.route('/today', today);
 api.route('/website', website);
 api.route('/content', content);
+api.route('/quotes', quotes);
+api.route('/templates', templates);
 api.route('/settings', settings);
 api.route('/', records);
 

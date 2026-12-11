@@ -61,6 +61,16 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
     case 'post.stage':
       if (!d.to) break;
       return `${name}: ${t(`co.stage.${d.from}` as Key)} → ${t(`co.stage.${d.to}` as Key)}`;
+    case 'quote.created':
+      if (!d.number) break;
+      return withName && name ? t('act.quote_created', { number: String(d.number), name }) : t('act.quote_created_self', { number: String(d.number) });
+    case 'quote.status':
+      if (!d.status) break;
+      return `${t('act.quote', { number: String(d.number ?? '') })}${withName && name ? ` · ${name}` : ''}: ${t(`qt.status.${d.status}` as Key)}`;
+    case 'quote.deleted':
+      return t('act.quote_deleted', { number: String(d.number ?? '') });
+    case 'template.saved':
+      return t('act.template_saved', { name });
     case 'note.added':
       return t('act.note');
     case 'task.done':

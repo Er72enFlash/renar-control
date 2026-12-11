@@ -403,3 +403,55 @@ export interface ContentResponse {
   posts: PostRow[];
   instagram: Feed<Instagram>;
 }
+
+// ---------- replies ----------
+
+export type { ReplyTemplate } from './replies';
+
+// ---------- quotes ----------
+
+export interface QuoteRow {
+  id: string;
+  number: string;
+  lead_id: string | null;
+  client_id: string | null;
+  to_name: string;
+  to_company: string | null;
+  to_email: string | null;
+  language: 'tr' | 'en';
+  currency: string;
+  status: 'draft' | 'sent' | 'accepted' | 'declined';
+  intro: string | null;
+  terms: string | null;
+  valid_until: string | null;
+  discount: number;
+  vat_rate: number;
+  total: number;
+  sent_at: number | null;
+  decided_at: number | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface QuoteItemRow {
+  id: string;
+  quote_id: string;
+  position: number;
+  kind: 'work' | 'tool';
+  title: string;
+  detail: string | null;
+  qty: number;
+  unit_price: number;
+}
+
+export interface QuoteListRow extends QuoteRow {
+  lead_name: string | null;
+  client_name: string | null;
+}
+
+export interface QuoteDetailResponse {
+  quote: QuoteRow;
+  items: QuoteItemRow[];
+  lead: { id: string; name: string; phone: string | null; stage: string; client_id: string | null } | null;
+  client: { id: string; name: string; phone: string | null } | null;
+}

@@ -1,75 +1,43 @@
-# Where we stopped (8 Dec 2026)
+# Where we stopped (11 Dec 2026)
 
 ## Live and working
 
 - control.renarstudio.com is behind Cloudflare Access:
   - Team: `renar-control.cloudflareaccess.com`.
   - Policy "Only Eren".
-  - Eren logs in with his Cloudflare account.
-- Worker secrets set (Production): `ACCESS_AUD`, `OWNER_EMAIL`, `MAKE_API_TOKEN`.
+  - Second Access app "control", path `control.renarstudio.com/hooks/`, policy "Webhooks" (Bypass, Everyone). `/hooks/*` checks its own signature.
+- Workers Builds deploys every push to `claude/pensive-newton-rsptlm` (fixed on 8 Dec by giving the Cloudflare GitHub app access to renar-control).
+- Worker secrets set (Production): `ACCESS_AUD`, `OWNER_EMAIL`, `MAKE_API_TOKEN`, `WEBHOOK_SECRET`, `CALCOM_WEBHOOK_SECRET`.
   - The Make token expires around Dec 2027; Eren has a reminder.
-- `ACCESS_TEAM_DOMAIN` is a plain var in `wrangler.jsonc`, and is also set as Text in the dashboard.
-- Make sync is OK: 12 scenarios, runs and daily usage are in D1.
-- Make changes approved by Eren and already made:
-  - "Renar Demo" (8855821): each form route ends with GetRecord `renar_control` → CreateJSON → POST `/hooks/lead`, signed.
-  - "Renar Control · Günlük özet" (9040333): turned off on 8 Dec. The Worker sends the 08:30 email itself now.
-  - Renar Demo's lead modules do nothing until the `renar_control` record exists.
-- Alerts go by email (Eren asked for it on 8 Dec, instead of Telegram):
-  - `send_email` binding `EMAIL`, from alerts@renarstudio.com. Email Routing is already on for renarstudio.com.
-  - Address: D1 setting `alert_email` = renar1studio@gmail.com (falls back to `OWNER_EMAIL`). Changeable in Settings.
-  - Cloudflare only delivers to verified destination addresses (SETUP Step 5).
-  - Telegram still works if `TELEGRAM_BOT_TOKEN` is ever set; its box is hidden until then.
+- Make:
+  - "Renar Demo" (8855821) posts each lead to `/hooks/lead`, signed with the data-store record `renar_control` (store 283552). Tested: a real form arrived as a lead and the alert email went out.
+  - "Renar Control · Günlük özet" (9040333) is off. The Worker sends the 08:30 email itself.
+- Cal.com webhook is connected (ping OK).
+- Alerts and the 08:30 morning email go to renar1studio@gmail.com (`send_email` binding `EMAIL`, from alerts@renarstudio.com). The morning email was sent on 10 and 11 Dec (D1 `digest_last`).
+- Google Sheets "Enquiries" and "Leads" hold only Eren's test rows, so nothing was imported.
 
-## Eren's manual steps left (guide one at a time, see SETUP.md)
+## Built on 11 Dec
 
-1. Step 5: verify renar1studio@gmail.com in Email Routing → Destination addresses, then "Send test email".
-2. Step 6a: Access Bypass app for path `hooks/`.
-3. Step 6b: `WEBHOOK_SECRET` and `CALCOM_WEBHOOK_SECRET`.
-4. Step 8a: add the `renar_control` record in the Make data store "Renar · site guard" (value = `WEBHOOK_SECRET`).
-5. Step 7: Cal.com webhook.
-6. CSV import of the Sheets "Enquiries" and "Leads" tabs.
+- **One-click replies** (lead page, "Yanıt" box):
+  - 8 ready-made replies (first reply, after the demo, call reminder, follow-up; TR and EN), written to D1 `templates` on first open.
+  - The best one is suggested from the lead's stage; `{first_name}`, `{about}`, `{booking_link}` are filled in.
+  - "Send on WhatsApp" / "Send by email" open the app with the text ready and mark the lead as replied.
+  - Edited in Settings → Hazır yanıtlar.
+- **Quotes** (`/quotes`, nav G Q, lead page "Teklif hazırla", client page panel):
+  - Made from a lead or client in one click. The package text is copied from renarstudio.com; prices start empty (Eren sets them, nothing is made up).
+  - Lines for Eren's work and, separately, tool costs the client pays the provider (estimate, not in the total). Discount, VAT, currency, valid-until.
+  - White A4 document in the quote's language: Preview, and Print / PDF.
+  - Sending by email or WhatsApp marks it Sent and moves the lead to Proposal. Accepted moves the lead to Won and offers "Make client".
+  - Migration `0003_quotes.sql` was applied by hand to the remote D1 on 11 Dec (recorded in `d1_migrations`).
 
-After that, test end to end:
+## Optional for Eren later (SETUP steps 9 to 11)
 
-- Fill in a real contact form, then check that it shows in Adaylar and that an alert email arrives.
-- Settings → "Şimdi gönder" and check that the morning email arrives (and not in Spam).
-
-## Still to confirm
-
-- Pushes did not start Workers Builds because the Cloudflare Workers and Pages GitHub app had no access to renar-control. Eren added it on 8 Dec; the next push should build by itself.
-- Eren sometimes saw the old team name somewhere in Cloudflare. Login works, so it is harmless, but find out where it shows.
-- Eren added secrets to the renar-studio project by mistake and was told to delete only those 3. Check that he did.
-
-## Built on 8 Dec (pushed, not yet seen live)
-
-- **Website page:**
-  - Uptime check every 5 minutes, with an alert after 2 failed checks and again when the site is back.
-  - Visitors from Cloudflare Web Analytics (needs `CF_API_TOKEN`, SETUP step 9).
-  - Latest commits and their Workers Builds result (needs `GITHUB_TOKEN`, step 10).
-  - The analytics GraphQL query is not yet tested against the live API. Errors show on the page.
-- **Clients & Projects:**
-  - A lead's "Make client" button moves it to Won, creates the client and starts a project with the default checklist and the promised due date.
-  - Project page: status steps, checklist, dates, handover notes.
-  - Late projects, and projects due within 3 days, show on Today and in the morning email.
-- **Content:**
-  - Post pipeline (idea → posted) with a final-check list.
-  - 2-week calendar with one slot every 2 days.
-  - Instagram numbers (needs `INSTAGRAM_TOKEN`, step 11). The token renews itself weekly and is stored in D1 `cache.ig_token`.
-  - Today and the morning email flag a post day when nothing is ready.
-- No new D1 migration is needed: all of this uses tables from 0001.
-
-## Blocker to check first
-
-- No renar-control commit has a Workers Builds check run, so pushes may not deploy by themselves.
-- Ask Eren to open Workers & Pages → renar-control → **Deployments** and check whether the newest one is from today.
-- If it is not:
-  1. Open Settings → Build.
-  2. Check that the branch is `claude/pensive-newton-rsptlm`.
-  3. Click **Retry build** or **Deploy** on the latest commit.
+- `CF_API_TOKEN` (visitors on the Website page), `GITHUB_TOKEN` (deploys), `INSTAGRAM_TOKEN` (Content page).
+- My cloud session has no Cloudflare API key; Eren declined to add one. Don't ask again unless he brings it up.
 
 ## Build next
 
-1. Check the new pages live. Then Eren adds `CF_API_TOKEN`, `GITHUB_TOKEN` and `INSTAGRAM_TOKEN` (steps 9 to 11).
+1. After the first real quotes: check the PDF on Eren's printer/phone, and whether he wants a quote email sent from alerts@ instead of his own mail app.
 2. Polish after real data arrives: chart scale, empty states, phone layouts.
 3. Before launch:
    - owasp-security review.

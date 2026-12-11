@@ -39,11 +39,11 @@ export function usePatchLead(id: string) {
 }
 
 /** wa.me wants digits only, with the country code. Turkish numbers often start with 0. */
-export function whatsappUrl(phone: string | null) {
+export function whatsappUrl(phone: string | null, text?: string) {
   if (!phone) return null;
   let d = phone.replace(/\D/g, '');
   if (d.startsWith('00')) d = d.slice(2);
   else if (d.startsWith('0') && d.length === 11) d = `90${d.slice(1)}`;
   else if (d.length === 10 && d.startsWith('5')) d = `90${d}`;
-  return d.length >= 10 ? `https://wa.me/${d}` : null;
+  return d.length >= 10 ? `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}` : null;
 }

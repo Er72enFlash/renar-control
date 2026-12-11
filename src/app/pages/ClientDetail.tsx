@@ -6,6 +6,7 @@ import type { ActivityRow, ClientDetail as Detail, ClientRow } from '../../share
 import { Page } from '../components/Shell';
 import { Confirm, Empty, LoadError, Panel, SkeletonRows, useToast } from '../components/ui';
 import { NotesTasks } from '../components/NotesTasks';
+import { QuotesPanel } from '../components/QuotesPanel';
 import { NewProjectDialog } from '../components/ClientDialogs';
 import { ApiError, api } from '../lib/api';
 import { dateTime, when } from '../lib/format';
@@ -155,6 +156,7 @@ export default function ClientDetail({ id }: { id: string }) {
               </div>
             </Panel>
           )}
+          <QuotesPanel clientId={id} />
           <NotesTasks type="client" id={id} />
           <div>
             <button className="btn btn-ghost btn-danger" onClick={() => setDelOpen(true)}><Trash2 aria-hidden />{t('cl.delete')}</button>

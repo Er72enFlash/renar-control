@@ -36,7 +36,7 @@ Or apply them through the Cloudflare MCP and record each one in `d1_migrations`.
 
 ```
 migrations/          D1 schema (SQL)
-src/worker/          Hono API, Access JWT check, Make sync, email alerts + 08:30 email (send_email binding), cron
+src/worker/          Hono API, Access JWT check, Make sync, email alerts + 08:30 email (send_email binding), quotes, reply templates, cron
 src/shared/types.ts  API types shared by the Worker and the app
 src/app/             React app: pages, components, i18n (TR default, EN), styles
 public/              self-hosted fonts and brand marks (from renar-studio), theme.js

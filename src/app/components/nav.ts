@@ -1,4 +1,4 @@
-import { Workflow, CalendarDays, FileBarChart2, Globe, Inbox, LayoutList, Settings, Sun, Users } from 'lucide-react';
+import { Workflow, CalendarDays, FileBarChart2, FileText, Globe, Inbox, LayoutList, Settings, Sun, Users } from 'lucide-react';
 import type { Key } from '../i18n';
 
 export interface NavItem {
@@ -14,6 +14,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { path: '/', label: 'nav.today', icon: Sun, key: 't', group: 'run', phone: 'nav.today' },
   { path: '/leads', label: 'nav.leads', icon: LayoutList, key: 'l', group: 'run', phone: 'nav.leads.short' },
+  { path: '/quotes', label: 'nav.quotes', icon: FileText, key: 'q', group: 'run' },
   { path: '/clients', label: 'nav.clients', icon: Users, key: 'c', group: 'run' },
   { path: '/content', label: 'nav.content', icon: CalendarDays, key: 'o', group: 'run' },
   { path: '/automations', label: 'nav.automations', icon: Workflow, key: 'a', group: 'watch' },
