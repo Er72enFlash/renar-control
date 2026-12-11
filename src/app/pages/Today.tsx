@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import type { ActivityRow, AutomationsResponse, TaskRow, TodayResponse } from '../../shared/types';
+import type { ActivityRow, AutomationsResponse, Nudge, TaskRow, TodayResponse } from '../../shared/types';
+import { quietDays } from '../../shared/followups';
+import { istanbulToday } from '../../shared/clients';
+import { FollowUpDialog, type FollowUp } from '../components/FollowUpDialog';
 import { Page } from '../components/Shell';
 import { Panel, Status } from '../components/ui';
 import { api } from '../lib/api';
@@ -35,8 +39,9 @@ export default function Today() {
   // Post day: the 2-day rhythm says today (or earlier) and nothing is ready. 0 = today, negative = late.
   const postDueN = d?.content && !d.content.planned ? daysUntil(d.content.next) : null;
   const postDue = postDueN != null && postDueN <= 0 ? postDueN : null;
-  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
+  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + d.nudges.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
   const reply = d?.first_reply_hours;
+  const [fu, setFu] = useState<FollowUp | null>(null);
 
   return (
     <Page title={t('t.title')}>
@@ -103,16 +108,19 @@ export default function Today() {
                     <span className="meta">{time(locale, c.call_at!)}</span>
                   </Link>
                 ))}
+                {d?.nudges.filter((n) => n.kind === 'quote_expiring').map((n) => <NudgeRow key={n.key} n={n} now={now} onOpen={() => setFu({ type: 'nudge', n })} />)}
                 {d?.waiting.map((l) => (
-                  <Link key={`w${l.id}`} href={`/leads/${l.id}`} className="list-item">
-                    <Status tone={now - l.created_at > DAY ? 'bad' : 'warn'}>{t('t.waiting')}</Status>
-                    <span className="grow">
+                  <div key={`w${l.id}`} className="list-item">
+                    <Status tone={now - l.created_at > 4 * 3_600_000 ? 'bad' : 'warn'}>{t('t.waiting')}</Status>
+                    <Link href={`/leads/${l.id}`} className="grow">
                       <span className="title">{l.name}</span>{' '}
                       <span className="sub">{l.source === 'demo' ? t(l.demo === 'dental' ? 'ld.demo.dental' : 'ld.demo.realestate') : l.sector ?? ''}</span>
-                    </span>
+                    </Link>
                     <span className="meta">{age(locale, l.created_at, now)}</span>
-                  </Link>
+                    <button className="btn btn-sm" onClick={() => setFu({ type: 'waiting', lead: l })}>{t('fu.reply')}</button>
+                  </div>
                 ))}
+                {d?.nudges.filter((n) => n.kind !== 'quote_expiring').map((n) => <NudgeRow key={n.key} n={n} now={now} onOpen={() => setFu({ type: 'nudge', n })} />)}
                 {d?.followups.map((l) => (
                   <Link key={`f${l.id}`} href={`/leads/${l.id}`} className="list-item">
                     <Status tone={l.next_step_at! < now ? 'bad' : 'warn'}>{l.next_step_at! < now ? t('ld.overdue') : t('t.followup')}</Status>
@@ -196,6 +204,27 @@ export default function Today() {
           )}
         </Panel>
       </div>
+      <FollowUpDialog item={fu} onClose={() => setFu(null)} />
     </Page>
+  );
+}
+
+/** A lead or quote to chase, with its reason and a one-click follow-up. */
+function NudgeRow({ n, now, onOpen }: { n: Nudge; now: number; onOpen: () => void }) {
+  const { t, locale } = useI18n();
+  const expiring = n.kind === 'quote_expiring';
+  const tomorrow = expiring && !!n.valid_until && n.valid_until > istanbulToday(now);
+  const sub = expiring
+    ? t(tomorrow ? 't.expiring_tomorrow' : 't.expiring_today', { number: n.quote_number ?? '' })
+    : t(n.quote_number ? 't.quiet_quote' : 't.quiet_sub', { n: quietDays(n, now), number: n.quote_number ?? '' });
+  return (
+    <div className="list-item">
+      <Status tone={expiring ? 'bad' : 'warn'}>{expiring ? t('t.expiring') : t('t.quiet')}</Status>
+      <Link href={n.lead_id ? `/leads/${n.lead_id}` : `/quotes/${n.quote_id}`} className="grow">
+        <span className="title">{n.name}</span> <span className="sub">{sub}</span>
+      </Link>
+      <span className="meta">{shortDate(locale, n.last_touch)}</span>
+      <button className="btn btn-sm" onClick={onOpen}>{t('fu.follow')}</button>
+    </div>
   );
 }

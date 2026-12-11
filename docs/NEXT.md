@@ -30,6 +30,15 @@
   - Sending by email or WhatsApp marks it Sent and moves the lead to Proposal. Accepted moves the lead to Won and offers "Make client".
   - Migration `0003_quotes.sql` was applied by hand to the remote D1 on 11 Dec (recorded in `d1_migrations`).
 
+- **Follow-ups** (Today "Seni bekleyenler", morning email, alert):
+  - "Ses yok": an open lead (contacted / call / proposal) with no contact for 3 days and no next step; a sent quote without a lead, unanswered for 3 days.
+  - "Teklif bitiyor": a sent quote whose valid-until date is today or tomorrow (first in the list).
+  - "Takip et" / "Yanıtla" open the follow-up text (quote follow-up template when a quote is out); sending marks it done. "2 gün ertele" sets a next step (lead) or `quotes.snooze_until`.
+  - Alert `lead_waiting`: one email when a new (non-demo) lead has waited 4 h for a first reply, only 09:00–22:00 İstanbul; hours editable in Settings → Uyarılar. Link opens the lead at `#reply`.
+  - New starting replies reach an existing database through the `reply_seed` setting (v2 added "Teklif takibi").
+  - Migration `0004_followups.sql` applied by hand to the remote D1 on 11 Dec.
+  - Local wrangler dev ignores a custom scheduled time, so the 09:00–22:00 alert is covered by `test/waiting.test.ts`.
+
 ## Optional for Eren later (SETUP steps 9 to 11)
 
 - `CF_API_TOKEN` (visitors on the Website page), `GITHUB_TOKEN` (deploys), `INSTAGRAM_TOKEN` (Content page).

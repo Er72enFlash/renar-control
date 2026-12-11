@@ -747,3 +747,15 @@ button.list-item:hover { background: var(--hover); }
   .qd-table tr, .qd-tools, .qd-terms, .qd-totals { break-inside: avoid; }
   .shell, .main, .content { display: block !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
 }
+
+/* rows with their own action button (Today: reply / follow up) */
+div.list-item > a.grow { color: var(--text); text-decoration: none; min-width: 0; }
+div.list-item > a.grow:hover .title { text-decoration: underline; }
+div.list-item > .btn { flex: none; }
+@media (max-width: 760px) {
+  div.list-item:has(> .btn) { align-items: flex-start; }
+  div.list-item:has(> .btn) > .status { flex: none; padding-top: 4px; }
+  div.list-item:has(> .btn) > a.grow { padding-top: 3px; }
+  div.list-item:has(> .btn) > .meta { display: none; }
+}
+.panel[id] { scroll-margin-top: 64px; }

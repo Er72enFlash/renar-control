@@ -4,6 +4,7 @@ import type { TodayResponse } from '../../shared/types';
 import { now } from '../lib';
 import { addDays, istanbulToday } from '../../shared/clients';
 import { siteStatus } from './website';
+import { loadNudges } from '../followups';
 import type { Analytics, Instagram } from '../../shared/types';
 
 const DAY = 86_400_000;
@@ -26,7 +27,7 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
     db.prepare(`SELECT first_reply_at - created_at AS ms FROM leads WHERE source != 'demo' AND first_reply_at IS NOT NULL AND created_at >= ? ORDER BY ms`).bind(t - 30 * DAY),
     // Enquiries still waiting for a first reply; demo signups only while fresh (3 days).
     db.prepare(
-      `SELECT id, name, source, sector, demo, created_at FROM leads
+      `SELECT id, name, source, sector, demo, created_at, company, language, phone, email, stage, call_at, first_reply_at FROM leads
        WHERE stage = 'new' AND first_reply_at IS NULL AND (source != 'demo' OR created_at >= ?)
        ORDER BY created_at LIMIT 30`,
     ).bind(t - 3 * DAY),
@@ -42,6 +43,7 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
     ).bind(addDays(istanbulToday(t), 3)),
     db.prepare(`SELECT COUNT(*) AS n FROM projects WHERE status IN ('onboarding', 'in_progress', 'review')`),
   ]);
+  const nudges = await loadNudges(db, t);
   const cnt = counts.results[0] as { n7: number; d7: number; p7: number };
   const ms = (replies.results as Array<{ ms: number }>).map((r) => r.ms);
   const median = ms.length ? (ms.length % 2 ? ms[(ms.length - 1) / 2] : (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2) : null;
@@ -54,6 +56,7 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
     waiting: waiting.results as TodayResponse['waiting'],
     calls: calls.results as TodayResponse['calls'],
     followups: followups.results as TodayResponse['followups'],
+    nudges,
     projects_due: due.results as TodayResponse['projects_due'],
     projects_open: (open.results[0] as { n: number }).n,
   };

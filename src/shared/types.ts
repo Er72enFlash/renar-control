@@ -271,9 +271,10 @@ export interface TodayResponse {
   demo_7d: number;                  // of leads_7d, people who only tried a demo
   first_reply_hours: number | null; // median over leads that got a reply in the last 30 days
   replied_n: number;
-  waiting: Array<Pick<LeadRow, 'id' | 'name' | 'source' | 'sector' | 'demo' | 'created_at'>>;
+  waiting: Array<Pick<LeadRow, 'id' | 'name' | 'source' | 'sector' | 'demo' | 'created_at' | 'company' | 'language' | 'phone' | 'email' | 'stage' | 'call_at' | 'first_reply_at'>>;
   calls: Array<Pick<LeadRow, 'id' | 'name' | 'call_at'>>;
   followups: Array<Pick<LeadRow, 'id' | 'name' | 'next_step' | 'next_step_at' | 'stage'>>;
+  nudges: Nudge[];                  // gone quiet, or a quote about to run out
   site: { ok: boolean; down: string[]; checked_at: number; uptime_7d: number | null } | null; // null = never checked
   visitors: { last_7d: number; prev_7d: number | null } | null;                             // null = analytics not connected
   projects_due: Array<Pick<ProjectListRow, 'id' | 'name' | 'client_name' | 'due_date' | 'status'>>; // open projects due within 3 days or late
@@ -407,6 +408,8 @@ export interface ContentResponse {
 // ---------- replies ----------
 
 export type { ReplyTemplate } from './replies';
+export type { Nudge } from './followups';
+import type { Nudge } from './followups';
 
 // ---------- quotes ----------
 
@@ -429,6 +432,8 @@ export interface QuoteRow {
   total: number;
   sent_at: number | null;
   decided_at: number | null;
+  followed_up_at: number | null;
+  snooze_until: number | null;
   created_at: number;
   updated_at: number;
 }

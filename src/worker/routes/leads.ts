@@ -5,6 +5,7 @@ import type { ImportResult, LeadRow } from '../../shared/types';
 import { INTERESTS, STAGES, detectKind, fromDemoRow, fromEnquiryRow, type LeadInput, type Stage } from '../../shared/leads';
 import { logActivity, now } from '../lib';
 import { HttpError, readJson } from '../http';
+import { markContacted } from '../followups';
 import { addLead, importLeads } from '../leads';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -112,14 +113,7 @@ app.post('/:id/contacted', async (c) => {
   const db = c.env.DB;
   const id = c.req.param('id');
   const { how } = z.object({ how: z.enum(['email', 'phone', 'whatsapp', 'other']).default('other') }).parse(await readJson(c.req.raw));
-  const lead = await db.prepare('SELECT name, stage FROM leads WHERE id = ?').bind(id).first<Pick<LeadRow, 'name' | 'stage'>>();
-  if (!lead) return c.json({ error: 'not_found' }, 404);
-  const t = now();
-  await db
-    .prepare(`UPDATE leads SET first_reply_at = COALESCE(first_reply_at, ?1), last_contact_at = ?1, stage = CASE WHEN stage = 'new' THEN 'contacted' ELSE stage END, updated_at = ?1 WHERE id = ?2`)
-    .bind(t, id)
-    .run();
-  await logActivity(db, { actor: 'eren', kind: 'lead.contacted', entity_type: 'lead', entity_id: id, summary: `${lead.name}: contacted by ${how}`, data: { name: lead.name, how } });
+  if (!(await markContacted(db, id, how))) return c.json({ error: 'not_found' }, 404);
   return c.json({ ok: true });
 });
 

@@ -67,6 +67,8 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
     case 'quote.status':
       if (!d.status) break;
       return `${t('act.quote', { number: String(d.number ?? '') })}${withName && name ? ` · ${name}` : ''}: ${t(`qt.status.${d.status}` as Key)}`;
+    case 'quote.followed_up':
+      return `${t('act.quote', { number: String(d.number ?? '') })}${withName && name ? ` · ${name}` : ''}: ${t('act.followed_up', { how: t(`ld.how.${(d.how as string) ?? 'other'}` as Key) })}`;
     case 'quote.deleted':
       return t('act.quote_deleted', { number: String(d.number ?? '') });
     case 'template.saved':

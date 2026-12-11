@@ -16,6 +16,9 @@ import { refreshInstagram } from './instagram';
 import content from './routes/content';
 import quotes from './routes/quotes';
 import templates from './routes/templates';
+import followups from './routes/followups';
+import { checkWaiting } from './followups';
+import { APP_URL } from './email';
 import today from './routes/today';
 import records from './routes/records';
 import settings from './routes/settings';
@@ -127,6 +130,7 @@ api.route('/website', website);
 api.route('/content', content);
 api.route('/quotes', quotes);
 api.route('/templates', templates);
+api.route('/followups', followups);
 api.route('/settings', settings);
 api.route('/', records);
 
@@ -155,10 +159,11 @@ app.all('*', async (c) => {
 export default {
   fetch: app.fetch,
   async scheduled(controller, env, ctx) {
-    log('info', 'cron', { cron: controller.cron });
+    log('info', 'cron', { cron: controller.cron, at: new Date(controller.scheduledTime).toISOString() });
     ctx.waitUntil(syncMake(env, env.DB));
     ctx.waitUntil(runSiteChecks(env, env.DB).catch((e) => log('error', 'site_checks', { error: (e as Error).message })));
     ctx.waitUntil(sendDigest(env, env.DB, { t: controller.scheduledTime }).catch(() => {}));
+    ctx.waitUntil(checkWaiting(env, env.DB, APP_URL, controller.scheduledTime).catch((e) => log('error', 'lead_waiting', { error: (e as Error).message })));
     // Analytics + deploys: every 30 min (cached; the page can force a refresh).
     if (new Date(controller.scheduledTime).getUTCMinutes() % 30 < 5) {
       ctx.waitUntil(refreshSiteData(env, env.DB));

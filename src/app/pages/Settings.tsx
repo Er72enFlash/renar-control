@@ -96,7 +96,8 @@ export default function Settings() {
     },
   ];
 
-  const ruleLabel = (r: AlertRule) => (r.id === 'ops_80' ? t('st.rule.ops_80', { pct: Math.round((r.threshold ?? 0.8) * 100) }) : t(`st.rule.${r.id}` as Key));
+  const ruleLabel = (r: AlertRule) =>
+    r.id === 'ops_80' ? t('st.rule.ops_80', { pct: Math.round((r.threshold ?? 0.8) * 100) }) : r.id === 'lead_waiting' ? t('st.rule.lead_waiting', { h: r.threshold ?? 4 }) : t(`st.rule.${r.id}` as Key);
   const budget = auto.data?.budget;
   const tgToken = d?.secrets.TELEGRAM_BOT_TOKEN;
   const em = d?.email;
@@ -226,6 +227,11 @@ export default function Settings() {
               {r.id === 'ops_80' && (
                 <select className="select" style={{ width: 84, height: 28 }} value={String(r.threshold ?? 0.8)} onChange={(e) => rule.mutate({ id: r.id, threshold: Number(e.target.value) })} aria-label={ruleLabel(r)}>
                   {[0.7, 0.8, 0.9].map((v) => <option key={v} value={v}>{pct(locale, v)}</option>)}
+                </select>
+              )}
+              {r.id === 'lead_waiting' && (
+                <select className="select" style={{ width: 84, height: 28 }} value={String(r.threshold ?? 4)} onChange={(e) => rule.mutate({ id: r.id, threshold: Number(e.target.value) })} aria-label={ruleLabel(r)}>
+                  {[2, 4, 8].map((v) => <option key={v} value={v}>{t('st.hours_n', { n: v })}</option>)}
                 </select>
               )}
               <Switch checked={!!r.enabled} label={ruleLabel(r)} onChange={(v) => rule.mutate({ id: r.id, enabled: v })} />

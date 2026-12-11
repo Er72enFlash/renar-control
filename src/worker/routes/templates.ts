@@ -1,8 +1,8 @@
 // Ready-made replies (templates, kind lead_reply). The starting set is written on first read.
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { DEFAULT_REPLIES, type ReplyTemplate } from '../../shared/replies';
-import { logActivity, newId, now } from '../lib';
+import { DEFAULT_REPLIES, REPLY_SEED_VERSION, type ReplyTemplate } from '../../shared/replies';
+import { getSetting, logActivity, newId, now, setSetting } from '../lib';
 import { readJson } from '../http';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -17,15 +17,21 @@ async function list(db: D1Database) {
 app.get('/', async (c) => {
   const db = c.env.DB;
   let rows = await list(db);
-  if (!rows.length) {
+  // Write the starting texts once; later versions add only their new ones (deleted ones stay deleted).
+  const seeded = (await getSetting<number>(db, 'reply_seed')) ?? (rows.length ? 1 : 0);
+  if (seeded < REPLY_SEED_VERSION) {
     const t = now();
-    await db.batch(
-      DEFAULT_REPLIES.map((r) =>
-        db
-          .prepare('INSERT OR IGNORE INTO templates (id, kind, name, language, subject, body, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(`tpl_${r.key}_${r.language}`, KIND, r.name, r.language, r.subject, r.body, r.position, t),
-      ),
-    );
+    const add = DEFAULT_REPLIES.filter((r) => (r.v ?? 1) > seeded);
+    if (add.length) {
+      await db.batch(
+        add.map((r) =>
+          db
+            .prepare('INSERT OR IGNORE INTO templates (id, kind, name, language, subject, body, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .bind(`tpl_${r.key}_${r.language}`, KIND, r.name, r.language, r.subject, r.body, r.position, t),
+        ),
+      );
+    }
+    await setSetting(db, 'reply_seed', REPLY_SEED_VERSION);
     rows = await list(db);
   }
   return c.json(rows);

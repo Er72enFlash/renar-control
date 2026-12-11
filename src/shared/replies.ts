@@ -15,7 +15,8 @@ export interface ReplyTemplate {
 /** Which starting template suits a lead best, by key. */
 export type ReplyKey = 'first' | 'demo' | 'call' | 'followup' | 'quote';
 
-export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey }> = [
+/** `v`: the seed version that added it, so new starting texts reach a database that already has some. */
+export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey; v?: number }> = [
   {
     key: 'first', language: 'tr', position: 0, name: 'İlk yanıt',
     subject: 'Talebiniz hakkında · Renar Studio',
@@ -56,7 +57,19 @@ export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey 
     subject: 'A quick follow-up · Renar Studio',
     body: 'Hi {first_name},\n\nI guess you haven’t had a chance to reply to my last message, no problem. If you’re still interested, one reply is enough and I’ll take care of the rest.\n\nBest,\nEren\nRenar Studio',
   },
+  {
+    key: 'quote', language: 'tr', position: 4, v: 2, name: 'Teklif takibi',
+    subject: '{quote_number} numaralı teklif · Renar Studio',
+    body: 'Merhaba {first_name},\n\nGönderdiğim {quote_number} numaralı teklifi inceleme fırsatınız oldu mu? Aklınıza takılan bir şey varsa kısaca yazmanız yeterli. İsterseniz 15 dakikalık bir görüşmede birlikte de üzerinden geçebiliriz:\n{booking_link}\n\nTeklif {valid_until} tarihine kadar geçerli.\n\nSevgiler,\nEren\nRenar Studio',
+  },
+  {
+    key: 'quote', language: 'en', position: 4, v: 2, name: 'Quote follow-up',
+    subject: 'Proposal {quote_number} · Renar Studio',
+    body: 'Hi {first_name},\n\nHave you had a chance to look at proposal {quote_number}? If anything is unclear, a short reply is enough, or we can go through it together in a 15-minute call:\n{booking_link}\n\nThe proposal is valid until {valid_until}.\n\nBest,\nEren\nRenar Studio',
+  },
 ];
+
+export const REPLY_SEED_VERSION = Math.max(...DEFAULT_REPLIES.map((r) => r.v ?? 1));
 
 export interface ReplyVars {
   name: string;
@@ -65,7 +78,10 @@ export interface ReplyVars {
   language: 'tr' | 'en';
 }
 
-/** Fill {placeholders}. Unknown ones stay as typed so Eren sees them. */
+/**
+ * Fill {placeholders}. Unknown ones stay as typed so Eren sees them.
+ * A line that uses an `extra` value given as '' is dropped (e.g. no valid-until date → no "valid until" line).
+ */
 export function fillReply(text: string, v: ReplyVars, extra: Record<string, string> = {}): string {
   const first = v.name.trim().split(/\s+/)[0] ?? v.name;
   const topic = v.company || v.sector;
@@ -79,12 +95,20 @@ export function fillReply(text: string, v: ReplyVars, extra: Record<string, stri
     booking_link: BOOKING_LINK,
     ...extra,
   };
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in map ? map[k] : m));
+  const empty = Object.keys(extra).filter((k) => extra[k] === '');
+  return text
+    .split('\n')
+    .filter((line) => !empty.some((k) => line.includes(`{${k}}`)))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\{(\w+)\}/g, (m, k: string) => (k in map ? map[k] : m));
 }
 
 /** The best starting template for where the lead is. */
-export function suggestReply(l: { source: string; stage: string; call_at: number | null; first_reply_at: number | null }): ReplyKey {
-  if (l.stage === 'call' || (l.call_at && l.call_at > Date.now())) return 'call';
+export function suggestReply(l: { source: string; stage: string; call_at: number | null; first_reply_at: number | null }, hasQuote = false): ReplyKey {
+  if (l.call_at && l.call_at > Date.now()) return 'call';
+  if (hasQuote) return 'quote';
+  if (l.stage === 'call') return 'call';
   if (l.first_reply_at) return 'followup';
   if (l.source === 'demo') return 'demo';
   return 'first';

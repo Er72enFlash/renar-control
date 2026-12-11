@@ -26,7 +26,7 @@ export function Panel({
 }) {
   const headingId = id ? `${id}-h` : undefined;
   return (
-    <section className={`panel${flush ? ' panel-flush' : ''}`} aria-labelledby={headingId}>
+    <section id={id} className={`panel${flush ? ' panel-flush' : ''}`} aria-labelledby={headingId}>
       {(title || actions) && (
         <header className="panel-head">
           {title && <h2 id={headingId}>{title}</h2>}

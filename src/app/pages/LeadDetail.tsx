@@ -46,6 +46,15 @@ export default function LeadDetail({ id }: { id: string }) {
     setCall(toLocalInput(l.call_at));
   }, [l?.next_step, l?.next_step_at, l?.call_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // #reply (link from the alert and morning emails): jump to the reply box with the text ready.
+  const loaded = !!l;
+  useEffect(() => {
+    if (!loaded || window.location.hash !== '#reply') return;
+    const box = [...document.querySelectorAll<HTMLElement>('.reply-box')].find((el) => el.offsetParent !== null);
+    box?.scrollIntoView({ block: 'start' });
+    box?.querySelector<HTMLTextAreaElement>('.reply-text')?.focus({ preventScroll: true });
+  }, [loaded]);
+
   const onErr = (e: unknown) => toast('bad', (e as Error).message);
   const save = (p: Partial<LeadRow>, msg = t('c.saved')) => patch.mutate(p, { onSuccess: () => toast('ok', msg), onError: onErr });
 

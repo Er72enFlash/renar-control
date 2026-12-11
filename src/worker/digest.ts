@@ -6,6 +6,7 @@ import { APP_URL, alertAddress, canSendEmail, sendMail } from './email';
 import { computeBudget, loadConnection } from './routes/automations';
 import { contentRhythm, endOfIstanbulDay, todayData } from './routes/today';
 import { istanbulToday } from '../shared/clients';
+import { quietDays } from '../shared/followups';
 
 const DAY = 86_400_000;
 const TZ = 'Europe/Istanbul';
@@ -24,6 +25,10 @@ const COPY = {
     none: 'Bugün seni bekleyen bir şey yok.',
     waiting_row: 'Yanıt bekliyor',
     followup_row: 'Takip',
+    quiet_row: 'Ses yok',
+    quiet_text: (name: string, days: number, quote: string | null) => `${name} · ${days} gündür ses yok${quote ? ` · teklif ${quote}` : ''}`,
+    expiring_row: 'Teklif bitiyor',
+    expiring_text: (name: string, quote: string, tomorrow: boolean) => `${name} · ${quote} ${tomorrow ? 'yarın' : 'bugün'} bitiyor`,
     task_row: 'Görev',
     project_row: 'Proje teslimi',
     post_row: 'Paylaşım günü',
@@ -55,6 +60,10 @@ const COPY = {
     none: 'Nothing needs you today.',
     waiting_row: 'Waiting for reply',
     followup_row: 'Follow up',
+    quiet_row: 'Gone quiet',
+    quiet_text: (name: string, days: number, quote: string | null) => `${name} · no contact for ${days} ${days === 1 ? 'day' : 'days'}${quote ? ` · quote ${quote}` : ''}`,
+    expiring_row: 'Quote runs out',
+    expiring_text: (name: string, quote: string, tomorrow: boolean) => `${name} · ${quote} runs out ${tomorrow ? 'tomorrow' : 'today'}`,
     task_row: 'Task',
     project_row: 'Project due',
     post_row: 'Post day',
@@ -108,7 +117,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
   const parts = [
     today.waiting.length ? L.waiting(today.waiting.length) : null,
     callsToday.length ? L.calls(callsToday.length) : null,
-    today.followups.length ? L.followups(today.followups.length) : null,
+    today.followups.length + today.nudges.length ? L.followups(today.followups.length + today.nudges.length) : null,
     failedN ? L.failed(failedN) : null,
   ].filter(Boolean) as string[];
   const subject = parts.length ? L.subject_busy(parts) : L.subject_clear;
@@ -118,11 +127,17 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
   const needs: Row[] = [
     ...today.waiting.map<Row>((l) => ({
       tag: L.waiting_row,
-      tone: t - l.created_at > DAY ? 'bad' : 'warn',
+      tone: t - l.created_at > 4 * 3_600_000 ? 'bad' : 'warn',
       text: l.name + (l.source === 'demo' ? ` · ${L.demo}` : l.sector ? ` · ${l.sector}` : ''),
       meta: L.since(fShort.format(l.created_at)),
       href: `${appUrl}/leads/${l.id}`,
     })),
+    ...today.nudges.map<Row>((n) => {
+      const href = n.lead_id ? `${appUrl}/leads/${n.lead_id}#reply` : `${appUrl}/quotes/${n.quote_id}`;
+      return n.kind === 'quote_expiring'
+        ? { tag: L.expiring_row, tone: 'bad', text: L.expiring_text(n.name, n.quote_number ?? '', n.valid_until !== istanbulToday(t)), meta: '', href }
+        : { tag: L.quiet_row, tone: 'warn', text: L.quiet_text(n.name, quietDays(n, t), n.quote_number), meta: fShort.format(n.last_touch), href };
+    }),
     ...today.followups.map<Row>((l) => ({ tag: L.followup_row, tone: l.next_step_at! < t ? 'bad' : 'warn', text: `${l.name}${l.next_step ? ` · ${l.next_step}` : ''}`, meta: fShort.format(l.next_step_at!), href: `${appUrl}/leads/${l.id}` })),
     ...today.projects_due.map<Row>((p) => ({ tag: L.project_row, tone: p.due_date! < istanbulToday(t) ? 'bad' : 'warn', text: `${p.client_name} · ${p.name}`, meta: fShort.format(Date.parse(`${p.due_date}T12:00:00Z`)), href: `${appUrl}/projects/${p.id}` })),
     ...(rhythm && !rhythm.planned && rhythm.next <= istanbulToday(t)

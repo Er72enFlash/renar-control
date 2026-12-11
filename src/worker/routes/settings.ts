@@ -15,7 +15,7 @@ app.get('/', async (c) => {
   const db = c.env.DB;
   const [conns, rules, alerts, tg, to, saved, digest, sentOn] = await Promise.all([
     db.prepare('SELECT * FROM connections ORDER BY id').all<Omit<Connection, 'meta'> & { meta: string | null }>(),
-    db.prepare('SELECT * FROM alert_rules').all<AlertRule>(),
+    db.prepare("SELECT * FROM alert_rules ORDER BY CASE id WHEN 'new_lead' THEN 0 WHEN 'lead_waiting' THEN 1 ELSE 2 END, rowid").all<AlertRule>(),
     db.prepare('SELECT id, rule, fired_at, message, delivered, deliver_error FROM alerts ORDER BY fired_at DESC LIMIT 30').all<AlertRow>(),
     getSetting<{ chat_id: string; chat_title: string }>(db, 'telegram'),
     alertAddress(c.env, db),
@@ -34,11 +34,14 @@ app.get('/', async (c) => {
   return c.json(body);
 });
 
-const ruleIn = z.object({ enabled: z.boolean().optional(), threshold: z.number().min(0.1).max(1).nullable().optional() });
+const ruleIn = z.object({ enabled: z.boolean().optional(), threshold: z.number().min(0.1).max(48).nullable().optional() });
+// ops_80: a share of the limit (0.1–1); lead_waiting: hours (1–48).
+const thresholdOk = (id: string, v: number | null) => v == null || (id === 'lead_waiting' ? v >= 1 && v <= 48 : v <= 1);
 
 app.patch('/rules/:id', async (c) => {
-  const id = z.enum(['new_lead', 'run_failed', 'scenario_off', 'site_down', 'ops_80']).parse(c.req.param('id'));
+  const id = z.enum(['new_lead', 'lead_waiting', 'run_failed', 'scenario_off', 'site_down', 'ops_80']).parse(c.req.param('id'));
   const p = ruleIn.parse(await readJson(c.req.raw));
+  if (p.threshold !== undefined && !thresholdOk(id, p.threshold)) return c.json({ error: 'bad_threshold' }, 400);
   const db = c.env.DB;
   if (p.enabled !== undefined) await db.prepare('UPDATE alert_rules SET enabled = ? WHERE id = ?').bind(p.enabled ? 1 : 0, id).run();
   if (p.threshold !== undefined) await db.prepare('UPDATE alert_rules SET threshold = ? WHERE id = ?').bind(p.threshold, id).run();
