@@ -124,7 +124,7 @@ body {
   caret-color: var(--accent-ink);
 }
 h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.011em; }
-p { margin: 0; }
+p { margin: 0; text-wrap: pretty; }
 a { color: var(--accent-ink); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -479,7 +479,7 @@ a.list-item:hover { background: var(--hover); text-decoration: none; }
 .form-grid .full { grid-column: 1 / -1; }
 
 /* ---------- lead board (cards are allowed here) ---------- */
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(196px, 1fr); gap: 12px; overflow-x: auto; align-items: start; padding-bottom: 4px; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(184px, 1fr); gap: 12px; overflow-x: auto; align-items: start; padding-bottom: 4px; }
 .lane { display: flex; flex-direction: column; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); transition: border-color .12s var(--ease), background-color .12s var(--ease); }
 .lane[data-over="true"] { border-color: var(--accent-ink); background: var(--selected); }
 .lane-head { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); font-weight: 600; }

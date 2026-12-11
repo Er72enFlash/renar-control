@@ -8,6 +8,7 @@ import { Page } from '../components/Shell';
 import { Empty, LoadError, Panel, SkeletonRows, Status } from '../components/ui';
 import { MonthBars } from '../components/MonthBars';
 import { sumText } from '../components/Payments';
+import { money as fmtMoney } from '../../shared/quotes';
 import { api } from '../lib/api';
 import { num, pct } from '../lib/format';
 import { sourceKey } from '../lib/leads';
@@ -53,7 +54,8 @@ export default function Reports() {
     );
   }
   const partial = month === current;
-  const money = (xs: Array<[string, number]>) => sumText(xs, lang);
+  // A month with no payments is a real zero, not missing data.
+  const money = (xs: Array<[string, number]>) => (xs.length ? sumText(xs, lang) : fmtMoney(0, 'TRY', lang));
   const hours = (h: number | null) => (h == null ? '—' : h < 1 ? t('t.minutes', { n: Math.max(1, Math.round(h * 60)) }) : t('t.hours', { n: num(locale, h, 1) }));
   const prevLabel = t('rep.prev_short', { m: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(monthMs(p.month)) });
 

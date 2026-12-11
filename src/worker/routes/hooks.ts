@@ -5,7 +5,6 @@ import { fromMakePush, validEmail, type LeadInput } from '../../shared/leads';
 import { log, logActivity, now, safeEqual, secret, setConnection } from '../lib';
 import { addLead } from '../leads';
 import { esc, fireAlert } from '../alerts';
-import { buildDigest } from '../digest';
 
 const MAX = 64 * 1024;
 const app = new Hono<{ Bindings: Env }>();
@@ -153,16 +152,6 @@ app.post('/calcom', async (c) => {
   await logActivity(db, { actor: 'calcom', kind: moved ? 'lead.call_moved' : 'lead.call_booked', entity_type: 'lead', entity_id: lead.id, summary: `${lead.name}: call ${moved ? 'moved to' : 'booked for'} ${callTime(start)}`, data: { name: lead.name, start } });
   await fireAlert(c.env, db, 'new_lead', `cal:${uid ?? lead.id}:${kind}:${start}`, `<b>${moved ? 'Call moved' : 'Call booked'}</b>\n${esc(lead.name)}\n${callTime(start)}\n${link}${lead.id}`);
   return c.json({ ok: true, id: lead.id });
-});
-
-// ---------- daily email (Make fetches this at 08:30 and sends it with Gmail) ----------
-
-app.get('/digest', async (c) => {
-  const key = secret(c.env, 'WEBHOOK_SECRET');
-  const got = c.req.header('X-Renar-Key');
-  if (!key || !got || !(await safeEqual(key, got))) return c.json({ error: 'unauthorized' }, 401);
-  const lang = c.req.query('lang') === 'en' ? 'en' : 'tr';
-  return c.json(await buildDigest(c.env, appUrl(c.req.raw), lang));
 });
 
 export default app;

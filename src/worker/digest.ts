@@ -1,5 +1,4 @@
 // The 08:30 email. The Worker sends it itself (cron) to the alert address.
-// /hooks/digest still serves {subject, html, text} for anything that wants to fetch it.
 import type { DigestSettings, UsageDay } from '../shared/types';
 import { getSetting, log, now, setConnection, setSetting } from './lib';
 import { APP_URL, alertAddress, canSendEmail, sendMail } from './email';

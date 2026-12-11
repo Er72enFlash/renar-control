@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, FileUp, FolderKanban, Keyboard, Languages, Plus, RefreshCw, SunMoon, UserRound, Workflow } from 'lucide-react';
+import { Building2, FileText, FileUp, FolderKanban, Keyboard, Languages, Plus, RefreshCw, SunMoon, UserRound, Workflow } from 'lucide-react';
 import { NAV } from './nav';
 import { useI18n } from '../i18n';
 import { usePrefs } from '../lib/prefs';
 import { api } from '../lib/api';
-import type { AutomationsResponse, ClientListRow, LeadRow, ProjectListRow } from '../../shared/types';
+import type { AutomationsResponse, ClientListRow, LeadRow, ProjectListRow, QuoteListRow } from '../../shared/types';
 import { useSyncMake } from '../pages/useSyncMake';
 
 export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onClose: () => void; onShortcuts: () => void }) {
@@ -20,6 +20,7 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
   const leads = useQuery({ queryKey: ['leads'], queryFn: () => api.get<LeadRow[]>('/leads'), enabled: open });
   const clients = useQuery({ queryKey: ['clients'], queryFn: () => api.get<ClientListRow[]>('/clients'), enabled: open });
   const projects = useQuery({ queryKey: ['projects'], queryFn: () => api.get<ProjectListRow[]>('/projects'), enabled: open });
+  const quotes = useQuery({ queryKey: ['quotes', 'all'], queryFn: () => api.get<QuoteListRow[]>('/quotes'), enabled: open });
 
   useEffect(() => {
     if (!open) setQ('');
@@ -121,6 +122,17 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
                   <FolderKanban aria-hidden />
                   <span className="ellipsis">{p.client_name} · {p.name}</span>
                   <span className="hint faint">{t(`pr.status.${p.status}`)}</span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {!!q.trim() && !!quotes.data?.length && (
+            <Command.Group heading={t('qt.title')}>
+              {quotes.data.map((x) => (
+                <Command.Item key={x.id} value={`quote teklif ${x.number} ${x.to_name} ${x.to_company ?? ''} ${x.id}`} onSelect={() => run(() => navigate(`/quotes/${x.id}`))}>
+                  <FileText aria-hidden />
+                  <span className="ellipsis">{x.number} · {x.to_name}</span>
+                  <span className="hint faint">{t(`qt.status.${x.status}`)}</span>
                 </Command.Item>
               ))}
             </Command.Group>

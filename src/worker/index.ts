@@ -102,7 +102,11 @@ const api = new Hono<{ Bindings: Env; Variables: Vars }>();
 api.use('*', async (c, next) => {
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
     const origin = c.req.header('Origin');
-    if (c.req.header('X-Renar') !== '1' || (origin && new URL(origin).host !== new URL(c.req.url).host)) {
+    let sameOrigin = true;
+    if (origin) {
+      try { sameOrigin = new URL(origin).host === new URL(c.req.url).host; } catch { sameOrigin = false; }
+    }
+    if (c.req.header('X-Renar') !== '1' || !sameOrigin) {
       return c.json({ error: 'bad_origin' }, 403);
     }
   }
