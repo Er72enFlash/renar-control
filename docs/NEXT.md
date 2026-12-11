@@ -39,7 +39,9 @@
   - Migration `0004_followups.sql` applied by hand to the remote D1 on 11 Dec.
   - Local wrangler dev ignores a custom scheduled time, so the 09:00–22:00 alert is covered by `test/waiting.test.ts`.
 
-## Optional for Eren later (SETUP steps 9 to 11)
+## Optional for Eren later
+
+- Instagram: on 11 Dec Eren did SETUP 11a (account is Professional and public), then paused at 11b (Meta app) until he needs it. (SETUP steps 9 to 11)
 
 - `CF_API_TOKEN` (visitors on the Website page), `GITHUB_TOKEN` (deploys), `INSTAGRAM_TOKEN` (Content page).
 - My cloud session has no Cloudflare API key; Eren declined to add one. Don't ask again unless he brings it up.
