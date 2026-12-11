@@ -29,14 +29,27 @@ async function signedBody(req: Request, key: string | null, header: string | nul
 
 const appUrl = (req: Request) => new URL(req.url).origin;
 
+/**
+ * Record why a hook was refused, so Settings (and Claude) can see it.
+ * Only for requests that carry a signature header, so random scans don't write to D1.
+ */
+async function refused(db: D1Database, id: 'make_webhook' | 'calcom', why: string) {
+  await setConnection(db, id, { status: 'error', error: why }).catch(() => {});
+}
+
 // ---------- Make → new lead ----------
 
 app.post('/lead', async (c) => {
   const key = secret(c.env, 'WEBHOOK_SECRET');
-  if (!key) return c.json({ error: 'not_configured' }, 503);
-  const body = await signedBody(c.req.raw, key, c.req.header('X-Renar-Signature') ?? null);
+  const sig = c.req.header('X-Renar-Signature') ?? null;
+  if (!key) {
+    if (sig) await refused(c.env.DB, 'make_webhook', 'WEBHOOK_SECRET is not set in Cloudflare');
+    return c.json({ error: 'not_configured' }, 503);
+  }
+  const body = await signedBody(c.req.raw, key, sig);
   if (body == null) {
     log('warn', 'hook_bad_signature', { hook: 'lead' });
+    if (sig) await refused(c.env.DB, 'make_webhook', 'Signature does not match: the Make key renar_control and WEBHOOK_SECRET differ');
     return c.json({ error: 'bad_signature' }, 401);
   }
   let data: Record<string, unknown>;
@@ -46,7 +59,10 @@ app.post('/lead', async (c) => {
     return c.json({ error: 'invalid_json' }, 400);
   }
   const lead = fromMakePush(data, now());
-  if (!lead || (lead.email && !validEmail(lead.email))) return c.json({ error: 'invalid_lead' }, 400);
+  if (!lead || (lead.email && !validEmail(lead.email))) {
+    await refused(c.env.DB, 'make_webhook', 'A lead arrived but had no name or a bad email');
+    return c.json({ error: 'invalid_lead' }, 400);
+  }
   const r = await addLead(c.env, c.env.DB, lead, { actor: 'make', alert: true, appUrl: appUrl(c.req.raw) });
   await setConnection(c.env.DB, 'make_webhook', { status: 'ok', error: null });
   return c.json({ ok: true, id: r.id, duplicate: r.duplicate });
@@ -71,10 +87,15 @@ const callTime = (ms: number) =>
 
 app.post('/calcom', async (c) => {
   const key = secret(c.env, 'CALCOM_WEBHOOK_SECRET');
-  if (!key) return c.json({ error: 'not_configured' }, 503);
-  const body = await signedBody(c.req.raw, key, c.req.header('X-Cal-Signature-256') ?? null);
+  const sig = c.req.header('X-Cal-Signature-256') ?? null;
+  if (!key) {
+    if (sig) await refused(c.env.DB, 'calcom', 'CALCOM_WEBHOOK_SECRET is not set in Cloudflare');
+    return c.json({ error: 'not_configured' }, 503);
+  }
+  const body = await signedBody(c.req.raw, key, sig);
   if (body == null) {
     log('warn', 'hook_bad_signature', { hook: 'calcom' });
+    if (sig) await refused(c.env.DB, 'calcom', 'Signature does not match: the Cal.com secret and CALCOM_WEBHOOK_SECRET differ');
     return c.json({ error: 'bad_signature' }, 401);
   }
   let ev: CalPayload;
