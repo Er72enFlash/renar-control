@@ -180,7 +180,7 @@ The lead modules do nothing until you add the key below.
 
 ## Step 11. Instagram
 
-Your Instagram account must be a **Professional** account (Business or Creator). It does not need a Facebook Page.
+Your Instagram account must be a **Professional** account (Business or Creator) and **public**. It does not need a Facebook Page.
 
 **11a. Check the account type (on your phone)**
 
@@ -192,7 +192,7 @@ Your Instagram account must be a **Professional** account (Business or Creator).
 1. Go to developers.facebook.com and log in. Click **My Apps → Create App**.
 2. **App name:** `Renar Control`. Click **Next**.
 3. **Use case:** choose **Manage messaging & content on Instagram**. Click **Next** until **Create app**.
-4. In the app, open **Instagram → API setup with Instagram login**.
+4. In the app's left menu, open **Instagram → API setup with Instagram business login** (older apps call it "API setup with Instagram login").
 5. Under **Generate access tokens**, click **Add account** and log in with the Renar Studio Instagram account. Allow everything it asks.
 6. Click **Generate token** next to the account. Copy the token. Do not paste it in the chat.
 7. Save it in Cloudflare like Step 9.8, with the name `INSTAGRAM_TOKEN`.
