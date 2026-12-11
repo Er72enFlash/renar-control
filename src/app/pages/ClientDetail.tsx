@@ -7,6 +7,7 @@ import { Page } from '../components/Shell';
 import { Confirm, Empty, LoadError, Panel, SkeletonRows, useToast } from '../components/ui';
 import { NotesTasks } from '../components/NotesTasks';
 import { QuotesPanel } from '../components/QuotesPanel';
+import { PaymentsPanel } from '../components/Payments';
 import { NewProjectDialog } from '../components/ClientDialogs';
 import { ApiError, api } from '../lib/api';
 import { dateTime, when } from '../lib/format';
@@ -156,6 +157,7 @@ export default function ClientDetail({ id }: { id: string }) {
               </div>
             </Panel>
           )}
+          <PaymentsPanel clientId={id} language={c.language} restDue={projects.find((p) => p.status !== 'handed_over' && p.due_date)?.due_date ?? null} />
           <QuotesPanel clientId={id} />
           <NotesTasks type="client" id={id} />
           <div>

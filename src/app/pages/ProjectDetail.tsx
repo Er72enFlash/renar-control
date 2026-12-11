@@ -7,6 +7,7 @@ import { PACKAGES, PACKAGE_DAYS, addDays, type ProjectStatus } from '../../share
 import { Page } from '../components/Shell';
 import { Confirm, Empty, LoadError, Panel, SkeletonRows, useToast } from '../components/ui';
 import { NotesTasks } from '../components/NotesTasks';
+import { PaymentsPanel } from '../components/Payments';
 import { isTyping } from '../components/DataTable';
 import { ApiError, api } from '../lib/api';
 import { dateTime, when } from '../lib/format';
@@ -262,6 +263,7 @@ export default function ProjectDetail({ id }: { id: string }) {
             </form>
           </Panel>
 
+          <PaymentsPanel clientId={p.client_id} projectId={id} restDue={p.due_date} />
           <NotesTasks type="project" id={id} />
 
           <div className="actions-row">

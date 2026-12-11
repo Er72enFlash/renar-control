@@ -759,3 +759,40 @@ div.list-item > .btn { flex: none; }
   div.list-item:has(> .btn) > .meta { display: none; }
 }
 .panel[id] { scroll-margin-top: 64px; }
+
+/* payments: a row that opens its editor, with paid / remind buttons on the right */
+.plain-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.plain-btn:hover .title { text-decoration: underline; }
+.plain-btn:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: var(--r-sm); }
+div.list-item > .actions-row { flex: none; }
+.list-item .sub .status { font-size: var(--fs-sm); }
+
+/* reports */
+.month-nav { display: inline-flex; align-items: center; gap: 4px; }
+.month-nav .label { min-width: 9.5em; text-align: center; font-weight: 600; }
+.r-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 960px) { .r-grid { grid-template-columns: minmax(0, 1fr); } }
+.r-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.r-table th, .r-table td { padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: baseline; }
+.r-table tr:last-child th, .r-table tr:last-child td { border-bottom: 0; }
+.r-table th { color: var(--text-2); }
+.r-table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r-table td.v { font-weight: 600; color: var(--text); }
+.r-table td.prev { color: var(--text-3); font-size: var(--fs-sm); width: 1%; }
+.r-table .r-sub { display: block; color: var(--text-3); font-size: var(--fs-sm); }
+.bars { position: relative; padding: 14px 14px 8px; }
+.bars svg { display: block; width: 100%; height: 168px; overflow: visible; }
+.bars .bar { fill: var(--idle-mark); }
+.bars .bar.sel { fill: var(--series); }
+.bars .hit { fill: transparent; cursor: pointer; }
+.bars .hit:hover + .bar, .bars .hit:focus-visible + .bar { fill: var(--text-3); }
+.bars .hit:hover + .bar.sel, .bars .hit:focus-visible + .bar.sel { fill: var(--accent-ink); }
+.bars .hit:focus-visible { outline: none; stroke: var(--accent-ink); stroke-width: 2px; }
+.bars .base { stroke: var(--axis); stroke-width: 1; }
+.bars .grid { stroke: var(--grid); stroke-width: 1; }
+.bars .tick { fill: var(--text-3); font-size: 11px; font-family: var(--font); }
+.bars .val { fill: var(--text-2); font-size: 11px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.bars-tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-pop); padding: 6px 9px; font-size: var(--fs-sm); white-space: nowrap; transform: translate(-50%, -100%); }
+.bars-tip b { display: block; font-weight: 600; }
+.r-table thead th { padding: 8px 14px 6px; font-size: var(--fs-xs); color: var(--text-3); text-align: right; white-space: nowrap; }
+.r-table thead th:first-child { text-align: left; }

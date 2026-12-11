@@ -13,7 +13,7 @@ export interface ReplyTemplate {
 }
 
 /** Which starting template suits a lead best, by key. */
-export type ReplyKey = 'first' | 'demo' | 'call' | 'followup' | 'quote';
+export type ReplyKey = 'first' | 'demo' | 'call' | 'followup' | 'quote' | 'payment';
 
 /** `v`: the seed version that added it, so new starting texts reach a database that already has some. */
 export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey; v?: number }> = [
@@ -66,6 +66,16 @@ export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey;
     key: 'quote', language: 'en', position: 4, v: 2, name: 'Quote follow-up',
     subject: 'Proposal {quote_number} · Renar Studio',
     body: 'Hi {first_name},\n\nHave you had a chance to look at proposal {quote_number}? If anything is unclear, a short reply is enough, or we can go through it together in a 15-minute call:\n{booking_link}\n\nThe proposal is valid until {valid_until}.\n\nBest,\nEren\nRenar Studio',
+  },
+  {
+    key: 'payment', language: 'tr', position: 5, v: 3, name: 'Ödeme hatırlatma',
+    subject: 'Ödeme hatırlatması · Renar Studio',
+    body: 'Merhaba {first_name},\n\nKısa bir ödeme hatırlatması: {payment_label}, {amount}.\nSon ödeme tarihi: {due_date}\n\nÖdemeyi yaptıysanız bu mesajı dikkate almayın, teşekkür ederim. Bir sorun varsa yazmanız yeterli, birlikte çözeriz.\n\nSevgiler,\nEren\nRenar Studio',
+  },
+  {
+    key: 'payment', language: 'en', position: 5, v: 3, name: 'Payment reminder',
+    subject: 'Payment reminder · Renar Studio',
+    body: 'Hi {first_name},\n\nA friendly reminder about this payment: {payment_label}, {amount}.\nDue date: {due_date}\n\nIf you have already paid, please ignore this message, and thank you. If anything is unclear, just reply and we will sort it out.\n\nBest,\nEren\nRenar Studio',
   },
 ];
 

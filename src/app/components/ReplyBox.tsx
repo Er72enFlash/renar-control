@@ -48,7 +48,8 @@ export function Composer({ to, suggest, extra = {}, onSent, rows = 11, autoFocus
   const toast = useToast();
   const uid = useId();
   const tpls = useTemplates();
-  const all = tpls.data ?? [];
+  // Payment reminders only where a payment is being chased; Eren's own templates always show.
+  const all = (tpls.data ?? []).filter((x) => suggest === 'payment' || !x.id.startsWith('tpl_payment_'));
   const mine = all.filter((x) => x.language === to.language);
   const other = all.filter((x) => x.language !== to.language);
   const suggested = useMemo(

@@ -71,6 +71,19 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
       return `${t('act.quote', { number: String(d.number ?? '') })}${withName && name ? ` · ${name}` : ''}: ${t('act.followed_up', { how: t(`ld.how.${(d.how as string) ?? 'other'}` as Key) })}`;
     case 'quote.deleted':
       return t('act.quote_deleted', { number: String(d.number ?? '') });
+    case 'payment.added':
+    case 'payment.paid':
+    case 'payment.unpaid':
+    case 'payment.reminded':
+    case 'payment.deleted': {
+      if (!d.label) break;
+      const amt = typeof d.amount === 'number' && typeof d.currency === 'string' ? ` · ${new Intl.NumberFormat(locale, { style: 'currency', currency: d.currency, maximumFractionDigits: d.amount % 1 ? 2 : 0 }).format(d.amount)}` : '';
+      const k = a.kind === 'payment.added' ? 'act.pay_added' : a.kind === 'payment.paid' ? 'act.pay_paid' : a.kind === 'payment.unpaid' ? 'act.pay_unpaid' : a.kind === 'payment.reminded' ? 'act.pay_reminded' : 'act.pay_deleted';
+      return who(t(k, { label: String(d.label), how: t(`ld.how.${(d.how as string) ?? 'other'}` as Key) }) + (a.kind === 'payment.reminded' || a.kind === 'payment.deleted' ? '' : amt));
+    }
+    case 'payment.plan':
+      if (typeof d.n !== 'number') break;
+      return who(t('act.pay_plan', { n: d.n }));
     case 'template.saved':
       return t('act.template_saved', { name });
     case 'note.added':

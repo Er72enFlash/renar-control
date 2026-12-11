@@ -280,6 +280,7 @@ export interface TodayResponse {
   projects_due: Array<Pick<ProjectListRow, 'id' | 'name' | 'client_name' | 'due_date' | 'status'>>; // open projects due within 3 days or late
   projects_open: number;
   content: { last_at: number | null; next: string; planned: boolean } | null; // posting rhythm: one post every 2 days
+  payments: PaymentListRow[];       // due today, or late and not reminded in the last 3 days
 }
 
 // ---------- website ----------
@@ -459,4 +460,68 @@ export interface QuoteDetailResponse {
   items: QuoteItemRow[];
   lead: { id: string; name: string; phone: string | null; stage: string; client_id: string | null } | null;
   client: { id: string; name: string; phone: string | null } | null;
+}
+
+// ---------- payments ----------
+
+export interface PaymentRow {
+  id: string;
+  client_id: string;
+  project_id: string | null;
+  quote_id: string | null;
+  label: string;
+  amount: number;
+  currency: string;
+  due_date: string | null;
+  paid_date: string | null;
+  reminded_at: number | null;
+  note: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+/** A payment with what is needed to show it and to send a reminder. */
+export interface PaymentListRow extends PaymentRow {
+  client_name: string;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  language: 'tr' | 'en';
+  project_name: string | null;
+  quote_number: string | null;
+}
+
+// ---------- reports ----------
+
+export interface ReportMonth {
+  month: string;                         // YYYY-MM
+  leads: number;                         // not demo
+  demo: number;                          // demo signups
+  sources: Array<{ source: string; n: number }>;
+  first_reply_hours: number | null;      // median, leads of this month that got a reply
+  replied_n: number;
+  calls: number;                         // calls held or booked this month
+  quotes_sent: number;
+  quotes_accepted: number;
+  quotes_declined: number;
+  accepted_value: Array<[string, number]>;
+  clients_new: number;
+  projects_started: number;
+  projects_done: number;
+  projects_on_time: number;              // of projects_done, handed over on or before the due date
+  money_in: Array<[string, number]>;
+  money_in_n: number;
+  posts: number;
+  make_credits: number | null;           // null = no usage data for this month
+  failed_runs: number;
+  uptime: number | null;                 // 0..1, null = no checks
+}
+
+export interface ReportsResponse {
+  month: ReportMonth;
+  prev: ReportMonth;
+  trend: Array<{ month: string; leads: number; money_in: number; clients_new: number }>; // last 12 months, money in TRY
+  owed: Array<[string, number]>;         // not paid today
+  late: Array<[string, number]>;
+  first_month: string | null;            // first month with any data
 }

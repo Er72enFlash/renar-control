@@ -39,6 +39,17 @@
   - Migration `0004_followups.sql` applied by hand to the remote D1 on 11 Dec.
   - Local wrangler dev ignores a custom scheduled time, so the 09:00–22:00 alert is covered by `test/waiting.test.ts`.
 
+- **Payments** (`/payments`, nav G P, client and project pages, accepted quotes):
+  - D1 `payments`: one row per amount a client owes (label, amount, currency, due date, paid date, last reminder). Linked to a client, optionally a project and a quote.
+  - An accepted quote shows "Ödeme planı yap": deposit % (50/30/all at the start/all at handover), dates default to today and the project's due date.
+  - "Ödeme gecikti" / "Ödeme bugün" on Today and in the morning email. A late payment comes back 3 days after each reminder.
+  - "Hatırlat" opens a polite reminder ("Ödeme hatırlatma" template, seed v3, editable in Settings → Hazır yanıtlar). Sending notes the reminder; "Ödendi" marks it paid.
+  - Morning email numbers: paid this month and still owed (only once there is any payment).
+  - Converting a lead to a client now also links that lead's quotes to the client.
+  - Migration `0005_payments.sql` applied by hand to the remote D1 on 11 Dec.
+- **Reports** (`/reports`, nav G R): one İstanbul month at a time with the month before beside it. Sales (leads, first reply, calls, quotes, new clients), work and money, lead sources, posts and systems (uptime, Make credits, failed runs), and 12-month bars for money in (TRY) and leads. Every number is counted from D1; missing sources say "veri yok".
+- Local dev note: through the Vite proxy (5173) writes fail with `bad_origin`; test writes at the Worker's own address (`npm run build`, then 127.0.0.1:8787).
+
 ## Optional for Eren later
 
 - Instagram: on 11 Dec Eren did SETUP 11a (account is Professional and public), then paused at 11b (Meta app) until he needs it. (SETUP steps 9 to 11)
@@ -53,6 +64,7 @@
 3. Before launch:
    - owasp-security review.
    - DESIGN.md.
-   - Inbox and Reports pages, which are still placeholders.
+   - Inbox page, which is still a placeholder.
+4. Ask Eren: add his IBAN to the payment reminder text (Settings → Hazır yanıtlar → Ödeme hatırlatma).
 
 Goal (see CLAUDE.md): one workspace where Eren acts, not only looks. Every feature should save a step or a tab.

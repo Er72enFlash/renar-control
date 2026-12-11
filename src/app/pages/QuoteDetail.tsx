@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Building2, Copy, Eye, Mail, MessageCircle, Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Building2, Copy, Eye, Mail, MessageCircle, Pencil, Plus, Printer, Trash2, Wallet, X } from 'lucide-react';
 import type { LeadRow, QuoteDetailResponse, QuoteRow } from '../../shared/types';
 import { PACKAGES, type Package } from '../../shared/clients';
 import { DEFAULT_INTRO, DEFAULT_TERMS, DOC, QUOTE_STATUSES, docDate, money, packageItem, quoteText, quoteTotals, toolItem, vatPct, type ItemKind, type QuoteStatus } from '../../shared/quotes';
@@ -10,6 +10,7 @@ import { Confirm, Empty, LoadError, Panel, SkeletonRows, Status, useToast } from
 import { NewClientDialog } from '../components/ClientDialogs';
 import { copyText } from '../components/ReplyBox';
 import { quoteStatusKey } from '../components/QuotesPanel';
+import { PlanDialog, usePayments, type PlanFrom } from '../components/Payments';
 import { ApiError, api } from '../lib/api';
 import { whatsappUrl } from '../lib/leads';
 import { pkgKey } from '../lib/clients';
@@ -93,6 +94,8 @@ export default function QuoteDetail({ id }: { id: string }) {
     queryFn: () => api.get<LeadRow>(`/leads/${q.data!.quote.lead_id}`),
     enabled: !!q.data?.quote.lead_id && convert,
   });
+  const pays = usePayments({ quote_id: id });
+  const [plan, setPlan] = useState<PlanFrom | null>(null);
 
   // Ctrl/Cmd+S saves
   const saveRef = useRef(() => {});
@@ -161,6 +164,7 @@ export default function QuoteDetail({ id }: { id: string }) {
   const w = DOC[draft.language];
   const subject = `${w.proposal} ${quote.number} · Renar Studio`;
   const phone = q.data.lead?.phone ?? q.data.client?.phone ?? null;
+  const payClient = quote.client_id ?? q.data.lead?.client_id ?? null;
   const wa = whatsappUrl(phone, text);
   const mailto = draft.to_email ? `mailto:${draft.to_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` : null;
   const unpriced = draft.items.filter((i) => i.kind === 'work' && i.title.trim() && !i.unit_price).length;
@@ -196,6 +200,16 @@ export default function QuoteDetail({ id }: { id: string }) {
           <span className="grow">{t('qt.accepted_banner')}</span>
           <button className="btn btn-sm btn-primary" onClick={() => setConvert(true)}>{t('cl.make_client')}</button>
         </div>
+      )}
+      {quote.status === 'accepted' && payClient && pays.data && pays.data.length === 0 && (
+        <div className="banner ok">
+          <Wallet aria-hidden />
+          <span className="grow">{t('pay.quote_banner')}</span>
+          <button className="btn btn-sm btn-primary" onClick={() => setPlan({ client_id: payClient, quote_id: quote.id, total: quote.total, currency: quote.currency, language: quote.language })}>{t('pay.plan_make')}</button>
+        </div>
+      )}
+      {quote.status === 'accepted' && payClient && !!pays.data?.length && (
+        <p className="hint">{t('pay.quote_has', { n: pays.data.length })} <Link href={`/clients/${payClient}`}>{t('pay.see')}</Link></p>
       )}
       {(q.data.lead || q.data.client) && (
         <p className="hint">
@@ -349,6 +363,7 @@ export default function QuoteDetail({ id }: { id: string }) {
       {/* Always in the page so Print works from either view; shown on screen only in Preview. */}
       {view === 'edit' && <div className="print-only"><QuoteDoc draft={draft} quote={quote} totals={totals} /></div>}
 
+      <PlanDialog from={plan} onClose={() => setPlan(null)} />
       {convert && leadFull.data && <NewClientDialog open onClose={() => setConvert(false)} lead={leadFull.data} />}
       <Confirm open={delOpen} danger title={t('qt.delete_title', { number: quote.number })} body={t('qt.delete_body')} confirmLabel={t('c.delete')} busy={del.isPending} onConfirm={() => del.mutate()} onClose={() => setDelOpen(false)} />
     </Page>

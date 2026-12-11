@@ -23,6 +23,8 @@ const ClientDetail = lazy(() => import('./pages/ClientDetail'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const Quotes = lazy(() => import('./pages/Quotes'));
 const QuoteDetail = lazy(() => import('./pages/QuoteDetail'));
+const Payments = lazy(() => import('./pages/Payments'));
+const Reports = lazy(() => import('./pages/Reports'));
 
 function App() {
   return (
@@ -40,10 +42,11 @@ function App() {
           <Route path="/projects/:id">{(p) => <ProjectDetail key={p.id} id={p.id} />}</Route>
           <Route path="/quotes" component={Quotes} />
           <Route path="/quotes/:id">{(p) => <QuoteDetail key={p.id} id={p.id} />}</Route>
+          <Route path="/payments" component={Payments} />
+          <Route path="/reports" component={Reports} />
           <Route path="/website" component={Website} />
           <Route path="/content" component={Content} />
           <Route path="/inbox">{() => <Placeholder title="nav.inbox" empty="p.inbox.title" body="p.inbox.body" settings={false} />}</Route>
-          <Route path="/reports">{() => <Placeholder title="nav.reports" empty="p.reports.title" body="p.reports.body" settings={false} />}</Route>
           <Route>{() => <Placeholder title="nav.today" empty="k.empty" body="k.empty" settings={false} />}</Route>
         </Switch>
       </Suspense>

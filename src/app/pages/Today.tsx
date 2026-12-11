@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import type { ActivityRow, AutomationsResponse, Nudge, TaskRow, TodayResponse } from '../../shared/types';
+import type { ActivityRow, AutomationsResponse, Nudge, PaymentListRow, TaskRow, TodayResponse } from '../../shared/types';
 import { quietDays } from '../../shared/followups';
 import { istanbulToday } from '../../shared/clients';
 import { FollowUpDialog, type FollowUp } from '../components/FollowUpDialog';
+import { RemindDialog } from '../components/Payments';
+import { daysLate } from '../../shared/payments';
+import { money } from '../../shared/quotes';
 import { Page } from '../components/Shell';
 import { Panel, Status } from '../components/ui';
 import { api } from '../lib/api';
@@ -18,7 +21,7 @@ const TR = 3 * 3_600_000;
 const endOfDay = (t: number) => Math.floor((t + TR) / DAY) * DAY + DAY - TR;
 
 export default function Today() {
-  const { t, locale } = useI18n();
+  const { t, locale, lang } = useI18n();
   const auto = useQuery({ queryKey: ['automations'], queryFn: () => api.get<AutomationsResponse>('/automations') });
   const today = useQuery({ queryKey: ['today'], queryFn: () => api.get<TodayResponse>('/today') });
   const tasks = useQuery({ queryKey: ['tasks', 'open'], queryFn: () => api.get<TaskRow[]>('/tasks') });
@@ -39,9 +42,10 @@ export default function Today() {
   // Post day: the 2-day rhythm says today (or earlier) and nothing is ready. 0 = today, negative = late.
   const postDueN = d?.content && !d.content.planned ? daysUntil(d.content.next) : null;
   const postDue = postDueN != null && postDueN <= 0 ? postDueN : null;
-  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + d.nudges.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
+  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + d.payments.length + d.nudges.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
   const reply = d?.first_reply_hours;
   const [fu, setFu] = useState<FollowUp | null>(null);
+  const [pay, setPay] = useState<PaymentListRow | null>(null);
 
   return (
     <Page title={t('t.title')}>
@@ -109,6 +113,19 @@ export default function Today() {
                   </Link>
                 ))}
                 {d?.nudges.filter((n) => n.kind === 'quote_expiring').map((n) => <NudgeRow key={n.key} n={n} now={now} onOpen={() => setFu({ type: 'nudge', n })} />)}
+                {d?.payments.map((p) => {
+                  const late = daysLate(p.due_date, istanbulToday(now));
+                  return (
+                    <div key={`pay${p.id}`} className="list-item">
+                      <Status tone={late ? 'bad' : 'warn'}>{late ? t('t.pay_late') : t('t.pay_today')}</Status>
+                      <Link href={`/clients/${p.client_id}`} className="grow">
+                        <span className="title">{p.client_name}</span> <span className="sub">{p.label} · {money(p.amount, p.currency, lang)}</span>
+                      </Link>
+                      <span className="meta">{late ? t('pay.late_n', { n: late }) : ''}</span>
+                      <button className="btn btn-sm" onClick={() => setPay(p)}>{t('pay.remind')}</button>
+                    </div>
+                  );
+                })}
                 {d?.waiting.map((l) => (
                   <div key={`w${l.id}`} className="list-item">
                     <Status tone={now - l.created_at > 4 * 3_600_000 ? 'bad' : 'warn'}>{t('t.waiting')}</Status>
@@ -205,6 +222,7 @@ export default function Today() {
         </Panel>
       </div>
       <FollowUpDialog item={fu} onClose={() => setFu(null)} />
+      <RemindDialog p={pay} onClose={() => setPay(null)} />
     </Page>
   );
 }

@@ -182,7 +182,11 @@ app.delete('/:id', async (c) => {
   const id = c.req.param('id');
   const q = await db.prepare('SELECT number, to_name FROM quotes WHERE id = ?').bind(id).first<{ number: string; to_name: string }>();
   if (!q) return c.json({ ok: true });
-  await db.batch([db.prepare('DELETE FROM quote_items WHERE quote_id = ?').bind(id), db.prepare('DELETE FROM quotes WHERE id = ?').bind(id)]);
+  await db.batch([
+    db.prepare('DELETE FROM quote_items WHERE quote_id = ?').bind(id),
+    db.prepare('UPDATE payments SET quote_id = NULL WHERE quote_id = ?').bind(id),
+    db.prepare('DELETE FROM quotes WHERE id = ?').bind(id),
+  ]);
   await logActivity(db, { actor: 'eren', kind: 'quote.deleted', summary: `Quote ${q.number} deleted`, data: { number: q.number, name: q.to_name } });
   return c.json({ ok: true });
 });

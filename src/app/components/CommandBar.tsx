@@ -66,6 +66,10 @@ export function CommandBar({ open, onClose, onShortcuts }: { open: boolean; onCl
               <Plus aria-hidden />
               {t('k.new_quote')}
             </Command.Item>
+            <Command.Item value="new payment yeni ödeme kapora tahsilat" onSelect={() => run(() => { navigate('/payments#new'); window.dispatchEvent(new HashChangeEvent('hashchange')); })}>
+              <Plus aria-hidden />
+              {t('k.new_payment')}
+            </Command.Item>
             <Command.Item value="import csv aktar sheets" onSelect={() => run(() => { navigate('/leads#import'); window.dispatchEvent(new HashChangeEvent('hashchange')); })}>
               <FileUp aria-hidden />
               {t('k.import')}

@@ -7,6 +7,8 @@ import { computeBudget, loadConnection } from './routes/automations';
 import { contentRhythm, endOfIstanbulDay, todayData } from './routes/today';
 import { istanbulToday } from '../shared/clients';
 import { quietDays } from '../shared/followups';
+import { daysLate, moneySummary, type PaymentLike } from '../shared/payments';
+import { money } from '../shared/quotes';
 
 const DAY = 86_400_000;
 const TZ = 'Europe/Istanbul';
@@ -19,6 +21,12 @@ const COPY = {
     calls: (n: number) => `${n} görüşme`,
     followups: (n: number) => `${n} takip`,
     failed: (n: number) => `${n} hatalı çalışma`,
+    payments: (n: number) => `${n} ödeme`,
+    pay_late_row: 'Ödeme gecikti',
+    pay_today_row: 'Ödeme bugün',
+    pay_late_meta: (n: number) => `${n} gün`,
+    money_in: 'Bu ay gelen',
+    owed: 'Alacak (ödenmemiş)',
     h_needs: 'Seni bekleyenler',
     h_numbers: 'Sayılar',
     h_calls: 'Görüşmeler',
@@ -54,6 +62,12 @@ const COPY = {
     calls: (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}`,
     followups: (n: number) => `${n} ${n === 1 ? 'follow-up' : 'follow-ups'}`,
     failed: (n: number) => `${n} failed ${n === 1 ? 'run' : 'runs'}`,
+    payments: (n: number) => `${n} ${n === 1 ? 'payment' : 'payments'}`,
+    pay_late_row: 'Payment late',
+    pay_today_row: 'Payment due',
+    pay_late_meta: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`,
+    money_in: 'Paid this month',
+    owed: 'Owed to you',
     h_needs: 'Needs you',
     h_numbers: 'Numbers',
     h_calls: 'Calls',
@@ -96,7 +110,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
   const fTime = new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const fNum = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
-  const [today, tasks, failed, new24, conn, usage, override, rhythm] = await Promise.all([
+  const [today, tasks, failed, new24, conn, usage, override, rhythm, pays] = await Promise.all([
     todayData(db, t),
     db.prepare('SELECT title, due_at FROM tasks WHERE done_at IS NULL AND due_at IS NOT NULL AND due_at <= ? ORDER BY due_at LIMIT 20').bind(endOfIstanbulDay(t)).all<{ title: string; due_at: number }>(),
     db
@@ -108,6 +122,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
     db.prepare('SELECT date, operations, centicredits FROM make_usage_daily WHERE date >= ? ORDER BY date').bind(new Date(t - 9 * DAY).toISOString().slice(0, 10)).all<UsageDay>(),
     getSetting<number | null>(db, 'make_ops_limit'),
     contentRhythm(db, t),
+    db.prepare('SELECT amount, currency, due_date, paid_date FROM payments WHERE paid_date IS NULL OR paid_date >= ?').bind(`${istanbulToday(t).slice(0, 7)}-01`).all<PaymentLike>(),
   ]);
   const budget = computeBudget(conn, usage.results, override, t);
   const callsToday = today.calls.filter((x) => x.call_at! <= endOfIstanbulDay(t));
@@ -118,6 +133,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
     today.waiting.length ? L.waiting(today.waiting.length) : null,
     callsToday.length ? L.calls(callsToday.length) : null,
     today.followups.length + today.nudges.length ? L.followups(today.followups.length + today.nudges.length) : null,
+    today.payments.length ? L.payments(today.payments.length) : null,
     failedN ? L.failed(failedN) : null,
   ].filter(Boolean) as string[];
   const subject = parts.length ? L.subject_busy(parts) : L.subject_clear;
@@ -132,6 +148,16 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
       meta: L.since(fShort.format(l.created_at)),
       href: `${appUrl}/leads/${l.id}`,
     })),
+    ...today.payments.map<Row>((p) => {
+      const late = daysLate(p.due_date, istanbulToday(t));
+      return {
+        tag: late ? L.pay_late_row : L.pay_today_row,
+        tone: late ? 'bad' : 'warn',
+        text: `${p.client_name} · ${p.label} · ${money(p.amount, p.currency, lang)}`,
+        meta: late ? L.pay_late_meta(late) : '',
+        href: `${appUrl}/payments#${p.id}`,
+      };
+    }),
     ...today.nudges.map<Row>((n) => {
       const href = n.lead_id ? `${appUrl}/leads/${n.lead_id}#reply` : `${appUrl}/quotes/${n.quote_id}`;
       return n.kind === 'quote_expiring'
@@ -162,6 +188,12 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
     [L.first_reply, today.first_reply_hours == null ? '—' : today.first_reply_hours < 1 ? L.minutes(Math.max(1, Math.round(today.first_reply_hours * 60))) : L.hours(fNum.format(today.first_reply_hours))],
     [L.make, makeVal],
   ];
+  // Money only once there is any; never a made-up zero.
+  if (pays.results.length) {
+    const ms = moneySummary(pays.results, istanbulToday(t));
+    const fmt = (xs: Array<[string, number]>) => xs.map(([c, n]) => money(n, c, lang)).join(' + ') || '—';
+    numbers.push([L.money_in, fmt(ms.in_month)], [L.owed, fmt(ms.owed)]);
+  }
 
   const section = (title: string, inner: string) =>
     `<h2 style="margin:26px 0 6px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#4B5873">${h(title)}</h2>${inner}`;

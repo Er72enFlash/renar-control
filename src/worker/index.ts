@@ -17,6 +17,8 @@ import content from './routes/content';
 import quotes from './routes/quotes';
 import templates from './routes/templates';
 import followups from './routes/followups';
+import payments from './routes/payments';
+import reports from './routes/reports';
 import { checkWaiting } from './followups';
 import { APP_URL } from './email';
 import today from './routes/today';
@@ -131,6 +133,8 @@ api.route('/content', content);
 api.route('/quotes', quotes);
 api.route('/templates', templates);
 api.route('/followups', followups);
+api.route('/payments', payments);
+api.route('/reports', reports);
 api.route('/settings', settings);
 api.route('/', records);
 

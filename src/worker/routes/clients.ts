@@ -86,7 +86,11 @@ clients.post('/', async (c) => {
     db.prepare('INSERT INTO clients (id, name, contact_name, email, phone, instagram, website, language, lead_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, b.name, b.contact_name, b.email ?? null, b.phone, b.instagram, b.website, b.language, lead?.id ?? null, t, t),
   ];
-  if (lead) stmts.push(db.prepare("UPDATE leads SET client_id = ?, stage = 'won', updated_at = ? WHERE id = ?").bind(id, t, lead.id));
+  if (lead) {
+    stmts.push(db.prepare("UPDATE leads SET client_id = ?, stage = 'won', updated_at = ? WHERE id = ?").bind(id, t, lead.id));
+    // Quotes made for the lead now belong to the client too (payments start from them).
+    stmts.push(db.prepare('UPDATE quotes SET client_id = ? WHERE lead_id = ? AND client_id IS NULL').bind(id, lead.id));
+  }
   let projectId: string | null = null;
   if (b.project) {
     projectId = newId('p');
@@ -150,6 +154,7 @@ clients.delete('/:id', async (c) => {
       db.prepare("DELETE FROM tasks WHERE entity_type = 'project' AND entity_id = ?").bind(pid),
       db.prepare("DELETE FROM activity WHERE entity_type = 'project' AND entity_id = ?").bind(pid),
     ]),
+    db.prepare('DELETE FROM payments WHERE client_id = ?').bind(id),
     db.prepare('DELETE FROM projects WHERE client_id = ?').bind(id),
     db.prepare("DELETE FROM notes WHERE entity_type = 'client' AND entity_id = ?").bind(id),
     db.prepare("DELETE FROM tasks WHERE entity_type = 'client' AND entity_id = ?").bind(id),
@@ -250,6 +255,7 @@ projects.delete('/:id', async (c) => {
     db.prepare("DELETE FROM notes WHERE entity_type = 'project' AND entity_id = ?").bind(id),
     db.prepare("DELETE FROM tasks WHERE entity_type = 'project' AND entity_id = ?").bind(id),
     db.prepare("DELETE FROM activity WHERE entity_type = 'project' AND entity_id = ?").bind(id),
+    db.prepare('UPDATE payments SET project_id = NULL WHERE project_id = ?').bind(id),
     db.prepare('DELETE FROM projects WHERE id = ?').bind(id),
   ]);
   await logActivity(db, { actor: 'eren', kind: 'project.deleted', summary: `Project deleted: ${cur.client_name} · ${cur.name}`, data: { name: cur.client_name, project: cur.name } });
