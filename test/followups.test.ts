@@ -52,7 +52,7 @@ describe('follow-ups', () => {
 describe('quote follow-up text', () => {
   it('suggests the quote follow-up when a quote is out', () => {
     expect(suggestReply({ source: 'enquiry', stage: 'proposal', call_at: null, first_reply_at: 1 }, true)).toBe('quote');
-    expect(suggestReply({ source: 'enquiry', stage: 'proposal', call_at: T + DAY, first_reply_at: 1 }, true)).toBe('call');
+    expect(suggestReply({ source: 'enquiry', stage: 'proposal', call_at: Date.now() + DAY, first_reply_at: 1 }, true)).toBe('call');
   });
   it('drops the valid-until line when there is no date', () => {
     const tpl = DEFAULT_REPLIES.find((r) => r.key === 'quote' && r.language === 'tr')!;

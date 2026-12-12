@@ -43,7 +43,7 @@ export function quoteVars(q: { number: string; valid_until: string | null; langu
 }
 
 /** Template picker + editable text + send buttons. `onSent` runs when WhatsApp or email is opened. */
-export function Composer({ to, suggest, extra = {}, onSent, rows = 11, autoFocus }: { to: Recipient; suggest: ReplyKey; extra?: Record<string, string>; onSent: (how: How) => void; rows?: number; autoFocus?: boolean }) {
+export function Composer({ to, suggest, extra = {}, onSent, rows = 11, autoFocus, subject: fixedSubject }: { to: Recipient; suggest: ReplyKey; extra?: Record<string, string>; onSent: (how: How) => void; rows?: number; autoFocus?: boolean; subject?: string }) {
   const { t } = useI18n();
   const toast = useToast();
   const uid = useId();
@@ -66,9 +66,9 @@ export function Composer({ to, suggest, extra = {}, onSent, rows = 11, autoFocus
   useEffect(() => {
     if (!tpl) return;
     const v = { name: to.name, company: to.company, sector: to.sector, language: tpl.language };
-    setSubject(fillReply(tpl.subject ?? '', v, extra));
+    setSubject(fixedSubject ?? fillReply(tpl.subject ?? '', v, extra));
     setBody(fillReply(tpl.body, v, extra));
-  }, [tpl?.id, tpl?.body, tpl?.subject, to.name, extraKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tpl?.id, tpl?.body, tpl?.subject, to.name, extraKey, fixedSubject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wa = whatsappUrl(to.phone, body.trim() || undefined);
   const mailto = to.email ? `mailto:${to.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : null;

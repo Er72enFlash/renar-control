@@ -2,6 +2,7 @@
 import type { LeadInput } from '../shared/leads';
 import { logActivity, newId, now, truncate } from './lib';
 import { esc, fireAlert } from './alerts';
+import { addFormMessage } from './inbox';
 
 /** The same person submitting the same form within 3 minutes is one lead (sheet row + live push). */
 const SAME_WINDOW = 3 * 60_000;
@@ -46,7 +47,7 @@ export async function addLead(
   env: Env,
   db: D1Database,
   l: LeadInput,
-  opts: { actor: string; alert: boolean; appUrl?: string },
+  opts: { actor: string; alert: boolean; appUrl?: string; inbox?: boolean },
 ): Promise<{ id: string; duplicate: boolean }> {
   const near = await db
     .prepare('SELECT id, source, email, name, demo, created_at FROM leads WHERE source = ? AND created_at BETWEEN ? AND ?')
@@ -60,6 +61,8 @@ export async function addLead(
   if (l.note) stmts.push(db.prepare('INSERT INTO notes (id, entity_type, entity_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId('n'), 'lead', id, l.note, l.created_at, l.created_at));
   await db.batch(stmts);
   await logActivity(db, { actor: opts.actor, kind: 'lead.created', entity_type: 'lead', entity_id: id, summary: `New lead: ${l.name}${describe(l) ? ` (${describe(l)})` : ''}`, data: createdData(l), at: l.created_at });
+  // A form message also shows in the Inbox (not demo signups, and not a lead made from an email).
+  if (opts.inbox !== false && l.source !== 'demo' && l.message) await addFormMessage(db, { id, name: l.name, email: l.email, message: l.message, created_at: l.created_at });
 
   if (opts.alert) {
     const head = l.source === 'demo' ? 'New demo signup' : l.source === 'calcom' ? 'New lead from Cal.com' : 'New enquiry';

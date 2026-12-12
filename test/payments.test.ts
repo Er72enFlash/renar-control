@@ -82,7 +82,7 @@ describe('report months', () => {
 
 describe('payment reminder text', () => {
   it('is a new seed version so existing databases get it', () => {
-    expect(REPLY_SEED_VERSION).toBe(3);
+    expect(REPLY_SEED_VERSION).toBeGreaterThanOrEqual(3);
     expect(DEFAULT_REPLIES.filter((r) => r.key === 'payment').map((r) => r.language).sort()).toEqual(['en', 'tr']);
   });
 

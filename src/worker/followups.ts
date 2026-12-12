@@ -3,6 +3,7 @@ import { DAY, SNOOZE_DAYS, findNudges, type Nudge, type NudgeLead, type NudgeQuo
 import { istanbulToday } from '../shared/clients';
 import { logActivity, now } from './lib';
 import { esc, fireAlert } from './alerts';
+import { closeLeadMessages } from './inbox';
 
 export async function loadNudges(db: D1Database, t = now()): Promise<Nudge[]> {
   const [leads, quotes] = await db.batch([
@@ -28,6 +29,7 @@ export async function markContacted(db: D1Database, id: string, how: How, t = no
     .prepare(`UPDATE leads SET first_reply_at = COALESCE(first_reply_at, ?1), last_contact_at = ?1, stage = CASE WHEN stage = 'new' THEN 'contacted' ELSE stage END, updated_at = ?1 WHERE id = ?2`)
     .bind(t, id)
     .run();
+  await closeLeadMessages(db, id, t);
   await logActivity(db, { actor: 'eren', kind: 'lead.contacted', entity_type: 'lead', entity_id: id, summary: `${lead.name}: contacted by ${how}`, data: { name: lead.name, how } });
   return true;
 }

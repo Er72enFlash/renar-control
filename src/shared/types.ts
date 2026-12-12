@@ -281,6 +281,8 @@ export interface TodayResponse {
   projects_open: number;
   content: { last_at: number | null; next: string; planned: boolean } | null; // posting rhythm: one post every 2 days
   payments: PaymentListRow[];       // due today, or late and not reminded in the last 3 days
+  inbox_open: number;               // open, non-automatic inbox items (rail count)
+  mail: InboxListRow[];             // hello@ emails a person wrote, still open (form messages show as waiting leads)
 }
 
 // ---------- website ----------
@@ -524,4 +526,45 @@ export interface ReportsResponse {
   owed: Array<[string, number]>;         // not paid today
   late: Array<[string, number]>;
   first_month: string | null;            // first month with any data
+}
+
+// ---------- inbox ----------
+
+export interface InboxAttachment { name: string; type: string; size: number }
+
+export interface InboxListRow {
+  id: string;
+  kind: 'email' | 'form';
+  status: 'open' | 'done' | 'spam';
+  auto: number;
+  from_email: string | null;
+  from_name: string | null;
+  subject: string | null;
+  snippet: string | null;
+  lead_id: string | null;
+  client_id: string | null;
+  lead_name: string | null;
+  lead_stage: Stage | null;
+  client_name: string | null;
+  received_at: number;
+  read_at: number | null;
+  done_at: number | null;
+  has_files: number;
+}
+
+export interface InboxItem extends InboxListRow {
+  to_email: string | null;
+  body: string | null;
+  message_id: string | null;
+  attachments: InboxAttachment[];
+  thread: InboxListRow[];   // other mail from the same address, newest first
+  lead: Pick<LeadRow, 'id' | 'name' | 'source' | 'stage' | 'language' | 'company' | 'sector' | 'phone' | 'email' | 'call_at' | 'first_reply_at'> | null;
+}
+
+export interface InboxResponse {
+  items: InboxListRow[];
+  counts: Record<'open' | 'auto' | 'done' | 'spam', number>;
+  email_connected: boolean;          // an email has reached the Worker at least once
+  last_email_at: number | null;
+  instagram: boolean;                // Instagram DMs (not built yet; false = say so)
 }

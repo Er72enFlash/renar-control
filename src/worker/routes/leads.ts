@@ -127,6 +127,7 @@ app.delete('/:id', async (c) => {
     db.prepare("DELETE FROM notes WHERE entity_type = 'lead' AND entity_id = ?").bind(id),
     db.prepare("DELETE FROM tasks WHERE entity_type = 'lead' AND entity_id = ?").bind(id),
     db.prepare("DELETE FROM activity WHERE entity_type = 'lead' AND entity_id = ?").bind(id),
+    db.prepare("DELETE FROM inbox WHERE lead_id = ? AND kind = 'form'").bind(id),
   ]);
   await logActivity(db, { actor: 'eren', kind: 'lead.deleted', summary: `Lead deleted: ${lead.name}`, data: { name: lead.name } });
   return c.json({ ok: true });

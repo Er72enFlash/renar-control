@@ -42,7 +42,7 @@ export default function Today() {
   // Post day: the 2-day rhythm says today (or earlier) and nothing is ready. 0 = today, negative = late.
   const postDueN = d?.content && !d.content.planned ? daysUntil(d.content.next) : null;
   const postDue = postDueN != null && postDueN <= 0 ? postDueN : null;
-  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + d.payments.length + d.nudges.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
+  const needsN = (postDue != null ? 1 : 0) + siteDown.length + failed.length + due.length + (d ? d.waiting.length + d.payments.length + d.mail.length + d.nudges.length + callsToday.length + d.followups.length + d.projects_due.length : 0);
   const reply = d?.first_reply_hours;
   const [fu, setFu] = useState<FollowUp | null>(null);
   const [pay, setPay] = useState<PaymentListRow | null>(null);
@@ -126,6 +126,15 @@ export default function Today() {
                     </div>
                   );
                 })}
+                {d?.mail.map((m) => (
+                  <Link key={`m${m.id}`} href={`/inbox/${m.id}`} className="list-item">
+                    <Status tone={now - m.received_at > 86_400_000 ? 'bad' : 'warn'}>{t('t.mail')}</Status>
+                    <span className="grow ellipsis">
+                      <span className="title">{m.from_name || m.from_email}</span> <span className="sub">{m.subject ?? m.snippet ?? ''}</span>
+                    </span>
+                    <span className="meta">{age(locale, m.received_at, now)}</span>
+                  </Link>
+                ))}
                 {d?.waiting.map((l) => (
                   <div key={`w${l.id}`} className="list-item">
                     <Status tone={now - l.created_at > 4 * 3_600_000 ? 'bad' : 'warn'}>{t('t.waiting')}</Status>

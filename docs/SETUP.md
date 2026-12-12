@@ -209,3 +209,17 @@ The token lasts 60 days, but Renar Control renews it by itself every week. You o
 4. It shows how many rows are new and how many are already there. Click **Aktar**.
 
 You can run the import again anytime. Rows that are already in Renar Control are skipped.
+
+## Step 12. hello@ emails in the Inbox
+
+Renar Control keeps a copy of every email to hello@renarstudio.com and still sends each one on to your Gmail (the alerts address from Step 5), so nothing changes in Gmail.
+
+1. Open dash.cloudflare.com and click **renarstudio.com**.
+2. In the left menu, click **Email** → **Email Routing** → the **Routing rules** tab.
+3. Find the rule for **hello@renarstudio.com** and click **Edit**. (No rule yet? Click **Create address** and type `hello`.)
+4. **Action:** choose **Send to a Worker**. **Destination:** choose **renar-control**.
+5. Click **Save**.
+
+**Check:** send a short email to hello@renarstudio.com from your phone. Within a minute it is in Renar Control → **Gelen kutusu**, and in Gmail as before. Ayarlar → Bağlantılar shows "hello@ e-postaları" as **Bağlı**.
+
+To undo: edit the same rule, set **Action** back to **Send to an email** → your Gmail, and click **Save**.

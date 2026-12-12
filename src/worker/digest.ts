@@ -12,6 +12,8 @@ import { money } from '../shared/quotes';
 const DAY = 86_400_000;
 const TZ = 'Europe/Istanbul';
 
+const DAY_MS = 86_400_000;
+
 const COPY = {
   tr: {
     subject_busy: (parts: string[]) => `Bugün: ${parts.join(', ')}`,
@@ -21,6 +23,8 @@ const COPY = {
     followups: (n: number) => `${n} takip`,
     failed: (n: number) => `${n} hatalı çalışma`,
     payments: (n: number) => `${n} ödeme`,
+    mail: (n: number) => `${n} e-posta`,
+    mail_row: 'E-posta',
     pay_late_row: 'Ödeme gecikti',
     pay_today_row: 'Ödeme bugün',
     pay_late_meta: (n: number) => `${n} gün`,
@@ -62,6 +66,8 @@ const COPY = {
     followups: (n: number) => `${n} ${n === 1 ? 'follow-up' : 'follow-ups'}`,
     failed: (n: number) => `${n} failed ${n === 1 ? 'run' : 'runs'}`,
     payments: (n: number) => `${n} ${n === 1 ? 'payment' : 'payments'}`,
+    mail: (n: number) => `${n} ${n === 1 ? 'email' : 'emails'}`,
+    mail_row: 'Email',
     pay_late_row: 'Payment late',
     pay_today_row: 'Payment due',
     pay_late_meta: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`,
@@ -132,6 +138,7 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
     today.waiting.length ? L.waiting(today.waiting.length) : null,
     callsToday.length ? L.calls(callsToday.length) : null,
     today.followups.length + today.nudges.length ? L.followups(today.followups.length + today.nudges.length) : null,
+    today.mail.length ? L.mail(today.mail.length) : null,
     today.payments.length ? L.payments(today.payments.length) : null,
     failedN ? L.failed(failedN) : null,
   ].filter(Boolean) as string[];
@@ -146,6 +153,13 @@ export async function buildDigest(env: Env, appUrl: string, lang: 'tr' | 'en') {
       text: l.name + (l.source === 'demo' ? ` · ${L.demo}` : l.sector ? ` · ${l.sector}` : ''),
       meta: L.since(fShort.format(l.created_at)),
       href: `${appUrl}/leads/${l.id}`,
+    })),
+    ...today.mail.map<Row>((m) => ({
+      tag: L.mail_row,
+      tone: t - m.received_at > DAY_MS ? 'bad' : 'warn',
+      text: `${m.from_name || m.from_email || '—'}${m.subject ? ` · ${m.subject.length > 70 ? `${m.subject.slice(0, 69)}…` : m.subject}` : ''}`,
+      meta: fShort.format(m.received_at),
+      href: `${appUrl}/inbox/${m.id}`,
     })),
     ...today.payments.map<Row>((p) => {
       const late = daysLate(p.due_date, istanbulToday(t));

@@ -13,7 +13,7 @@ export interface ReplyTemplate {
 }
 
 /** Which starting template suits a lead best, by key. */
-export type ReplyKey = 'first' | 'demo' | 'call' | 'followup' | 'quote' | 'payment';
+export type ReplyKey = 'first' | 'demo' | 'call' | 'followup' | 'quote' | 'payment' | 'mail';
 
 /** `v`: the seed version that added it, so new starting texts reach a database that already has some. */
 export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey; v?: number }> = [
@@ -76,6 +76,16 @@ export const DEFAULT_REPLIES: Array<Omit<ReplyTemplate, 'id'> & { key: ReplyKey;
     key: 'payment', language: 'en', position: 5, v: 3, name: 'Payment reminder',
     subject: 'Payment reminder · Renar Studio',
     body: 'Hi {first_name},\n\nA friendly reminder about this payment: {payment_label}, {amount}.\nDue date: {due_date}\n\nIf you have already paid, please ignore this message, and thank you. If anything is unclear, just reply and we will sort it out.\n\nBest,\nEren\nRenar Studio',
+  },
+  {
+    key: 'mail', language: 'tr', position: 6, v: 4, name: 'Kısa yanıt',
+    subject: 'Renar Studio',
+    body: 'Merhaba {first_name},\n\nMesajınız için teşekkürler.\n\nSevgiler,\nEren\nRenar Studio',
+  },
+  {
+    key: 'mail', language: 'en', position: 6, v: 4, name: 'Short reply',
+    subject: 'Renar Studio',
+    body: 'Hi {first_name},\n\nThanks for your message.\n\nBest,\nEren\nRenar Studio',
   },
 ];
 

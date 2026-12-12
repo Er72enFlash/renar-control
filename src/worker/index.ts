@@ -24,6 +24,8 @@ import { APP_URL } from './email';
 import today from './routes/today';
 import records from './routes/records';
 import settings from './routes/settings';
+import inbox from './routes/inbox';
+import { pruneInbox, receiveEmail } from './inbox';
 import type { MeResponse } from '../shared/types';
 
 type Vars = { email: string; dev: boolean };
@@ -139,6 +141,7 @@ api.route('/templates', templates);
 api.route('/followups', followups);
 api.route('/payments', payments);
 api.route('/reports', reports);
+api.route('/inbox', inbox);
 api.route('/settings', settings);
 api.route('/', records);
 
@@ -166,6 +169,10 @@ app.all('*', async (c) => {
 
 export default {
   fetch: app.fetch,
+  // hello@renarstudio.com → Email Routing "Send to a Worker" → here. Forwarded to Gmail, then stored.
+  async email(message, env) {
+    await receiveEmail(message, env);
+  },
   async scheduled(controller, env, ctx) {
     log('info', 'cron', { cron: controller.cron, at: new Date(controller.scheduledTime).toISOString() });
     ctx.waitUntil(syncMake(env, env.DB));
@@ -175,6 +182,7 @@ export default {
     // Analytics + deploys: every 30 min (cached; the page can force a refresh).
     if (new Date(controller.scheduledTime).getUTCMinutes() % 30 < 5) {
       ctx.waitUntil(refreshSiteData(env, env.DB));
+      ctx.waitUntil(pruneInbox(env.DB).catch((e) => log('error', 'inbox_prune', { error: (e as Error).message })));
       ctx.waitUntil(refreshInstagram(env, env.DB).catch((e) => log('error', 'instagram', { error: (e as Error).message })));
     }
   },

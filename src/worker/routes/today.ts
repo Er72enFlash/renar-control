@@ -6,6 +6,7 @@ import { addDays, istanbulToday } from '../../shared/clients';
 import { siteStatus } from './website';
 import { loadNudges } from '../followups';
 import { paymentsDue } from './payments';
+import { openMail } from './inbox';
 import type { Analytics, Instagram } from '../../shared/types';
 
 const DAY = 86_400_000;
@@ -44,7 +45,12 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
     ).bind(addDays(istanbulToday(t), 3)),
     db.prepare(`SELECT COUNT(*) AS n FROM projects WHERE status IN ('onboarding', 'in_progress', 'review')`),
   ]);
-  const [nudges, payments] = await Promise.all([loadNudges(db, t), paymentsDue(db, t)]);
+  const [nudges, payments, mail, inboxOpen] = await Promise.all([
+    loadNudges(db, t),
+    paymentsDue(db, t),
+    openMail(db, 20),
+    db.prepare("SELECT COUNT(*) AS n FROM inbox WHERE status = 'open' AND auto = 0").first<{ n: number }>(),
+  ]);
   const cnt = counts.results[0] as { n7: number; d7: number; p7: number };
   const ms = (replies.results as Array<{ ms: number }>).map((r) => r.ms);
   const median = ms.length ? (ms.length % 2 ? ms[(ms.length - 1) / 2] : (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2) : null;
@@ -61,6 +67,8 @@ export async function todayData(db: D1Database, t = now()): Promise<Omit<TodayRe
     projects_due: due.results as TodayResponse['projects_due'],
     projects_open: (open.results[0] as { n: number }).n,
     payments,
+    mail,
+    inbox_open: inboxOpen?.n ?? 0,
   };
 }
 

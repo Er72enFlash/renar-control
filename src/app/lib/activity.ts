@@ -71,6 +71,13 @@ export function activityText(a: ActivityRow, t: T, locale: string, withName = tr
       return `${t('act.quote', { number: String(d.number ?? '') })}${withName && name ? ` · ${name}` : ''}: ${t('act.followed_up', { how: t(`ld.how.${(d.how as string) ?? 'other'}` as Key) })}`;
     case 'quote.deleted':
       return t('act.quote_deleted', { number: String(d.number ?? '') });
+    case 'inbox.email':
+    case 'inbox.replied':
+    case 'inbox.spam': {
+      if (typeof d.name !== 'string') break;
+      const k = a.kind === 'inbox.email' ? 'act.inbox_email' : a.kind === 'inbox.replied' ? 'act.inbox_replied' : 'act.inbox_spam';
+      return t(k, { name: d.name }) + (a.kind === 'inbox.email' && typeof d.subject === 'string' && d.subject ? `: ${d.subject}` : '');
+    }
     case 'payment.added':
     case 'payment.paid':
     case 'payment.unpaid':

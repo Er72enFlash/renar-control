@@ -19,7 +19,7 @@ const SECRET_FOR: Record<string, string> = {
   github: 'GITHUB_TOKEN',
   instagram: 'INSTAGRAM_TOKEN',
 };
-const ORDER = ['make', 'email', 'make_webhook', 'calcom', 'cf_analytics', 'github', 'instagram'];
+const ORDER = ['make', 'email', 'inbox', 'make_webhook', 'calcom', 'cf_analytics', 'github', 'instagram'];
 
 export default function Settings() {
   const { t, locale } = useI18n();
@@ -85,6 +85,7 @@ export default function Settings() {
       label: t('st.col.needs'),
       cell: (c) => {
         if (c.id === 'email') return <span className="muted">{t('st.need.email')}</span>;
+        if (c.id === 'inbox') return <span className="muted">{t('st.need.inbox')}</span>;
         const set = d?.secrets[SECRET_FOR[c.id]];
         return (
           <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

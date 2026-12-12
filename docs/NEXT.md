@@ -48,6 +48,17 @@
   - Converting a lead to a client now also links that lead's quotes to the client.
   - Migration `0005_payments.sql` applied by hand to the remote D1 on 11 Dec.
 - **Reports** (`/reports`, nav G R): one İstanbul month at a time with the month before beside it. Sales (leads, first reply, calls, quotes, new clients), work and money, lead sources, posts and systems (uptime, Make credits, failed runs), and 12-month bars for money in (TRY) and leads. Every number is counted from D1; missing sources say "veri yok".
+- **Inbox** (`/inbox`, nav G I, `/inbox/<id>` opens one message):
+  - D1 `inbox` (migration `0006_inbox.sql`): `kind` email | form, `status` open | done | spam, `auto` for newsletters/receipts/no-reply (isAutoMail in `src/shared/inbox.ts`).
+  - hello@ emails: the Worker's `email()` handler (`src/worker/inbox.ts`) forwards each email to the alerts address first (never to @renarstudio.com, which would loop), then parses it with postal-mime and stores text (max 20k chars), attachment names (files stay in Gmail) and the Message-ID ("Gmail'de aç" searches `rfc822msgid:`). Needs SETUP Step 12 (Email Routing rule → Send to a Worker); until the first email arrives the page shows those steps.
+  - Form messages: `addLead` adds one row per non-demo lead with a message; the migration backfilled existing ones (open only while the lead is still "new" with no reply).
+  - Sender matched to the newest lead and the client with the same email. "Aday yap" makes a lead (source `email`) and links every email from that address.
+  - Replying (mail app / WhatsApp via the Composer, subject "Re: …", template "Kısa yanıt" seed v4) marks it done; on a lead it also counts as the reply (`markContacted`), and any reply to a lead closes that lead's open messages.
+  - Spam: that sender's later mail goes straight to spam; "Spam değil" releases them. Spam is deleted after 30 days, finished notifications after 60 (Gmail keeps originals).
+  - Today: "E-posta" rows (one per person, oldest first; a brand-new lead's first email is left to its "Yanıt bekliyor" row). Morning email: "Email" rows. Rail count = open, non-automatic messages.
+  - Keys: J/K move, R reply, E done, ! spam, / search.
+  - Replies go through Eren's mail app (mailto), like the rest of the app. Sending from hello@ inside the app would need Cloudflare Email Sending for renarstudio.com; ask Eren before turning that on.
+  - Instagram DMs: not built; the page says "Henüz yok".
 - Local dev note: through the Vite proxy (5173) writes fail with `bad_origin`; test writes at the Worker's own address (`npm run build`, then 127.0.0.1:8787).
 
 ## Optional for Eren later
@@ -64,7 +75,7 @@
 3. Before launch:
    - owasp-security review.
    - DESIGN.md.
-   - Inbox page, which is still a placeholder.
+   - Inbox: after Eren does SETUP Step 12, check the first real email arrives in both Gmail and the Inbox.
 4. Ask Eren: add his IBAN to the payment reminder text (Settings → Hazır yanıtlar → Ödeme hatırlatma).
 
 Goal (see CLAUDE.md): one workspace where Eren acts, not only looks. Every feature should save a step or a tab.

@@ -5,7 +5,7 @@ export const STAGES = ['new', 'contacted', 'call', 'proposal', 'won', 'lost'] as
 export type Stage = (typeof STAGES)[number];
 export const OPEN_STAGES: Stage[] = ['new', 'contacted', 'call', 'proposal'];
 
-export const SOURCES = ['enquiry', 'demo', 'calcom', 'manual'] as const;
+export const SOURCES = ['enquiry', 'demo', 'calcom', 'manual', 'email'] as const;
 export type Source = (typeof SOURCES)[number];
 
 export const INTERESTS = ['website', 'automation', 'both', 'unknown'] as const;
