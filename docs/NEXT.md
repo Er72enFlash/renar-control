@@ -59,6 +59,7 @@
   - Keys: J/K move, R reply, E done, ! spam, / search.
   - Replies go through Eren's mail app (mailto), like the rest of the app. Sending from hello@ inside the app would need Cloudflare Email Sending for renarstudio.com; ask Eren before turning that on.
   - Instagram DMs: not built; the page says "Henüz yok".
+  - 12 Dec: Eren did SETUP Step 12. His test email (subject only) reached both Gmail and the Inbox; `connections.inbox` is ok.
 - Local dev note: through the Vite proxy (5173) writes fail with `bad_origin`; test writes at the Worker's own address (`npm run build`, then 127.0.0.1:8787).
 
 ## Optional for Eren later
@@ -75,7 +76,6 @@
 3. Before launch:
    - owasp-security review.
    - DESIGN.md.
-   - Inbox: after Eren does SETUP Step 12, check the first real email arrives in both Gmail and the Inbox.
 4. Ask Eren: add his IBAN to the payment reminder text (Settings → Hazır yanıtlar → Ödeme hatırlatma).
 
 Goal (see CLAUDE.md): one workspace where Eren acts, not only looks. Every feature should save a step or a tab.
